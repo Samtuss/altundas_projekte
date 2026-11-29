@@ -1,0 +1,14 @@
+{
+  "name": "@manageit/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Lernplan-Logik von ManageIT – reine Funktionen ohne Datenbank oder Netzwerk",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  }
+}

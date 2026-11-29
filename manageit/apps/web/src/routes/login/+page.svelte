@@ -1,0 +1,68 @@
+<!-- Anmeldung mit dem App-Passwort (APP_PASSWORD in der .env). -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
+  import { api, errorText } from '$lib/api';
+
+  let password = $state('');
+  let error = $state('');
+  let busy = $state(false);
+
+  onMount(async () => {
+    // Kein Passwort eingerichtet oder schon angemeldet → direkt zur App
+    const s = await api.authStatus().catch(() => null);
+    if (s && (!s.required || s.loggedIn)) goto('/');
+  });
+
+  async function submit(e: SubmitEvent) {
+    e.preventDefault();
+    busy = true;
+    error = '';
+    try {
+      await api.login(password);
+      await goto('/');
+    } catch (err) {
+      error = errorText(err);
+      password = '';
+    } finally {
+      busy = false;
+    }
+  }
+</script>
+
+<main>
+  <form class="card stack" onsubmit={submit}>
+    <img src="/icon.svg" alt="" width="64" height="64" />
+    <h1>ManageIT</h1>
+    <label class="field">
+      <span>App-Passwort</span>
+      <!-- svelte-ignore a11y_autofocus -->
+      <input class="input" type="password" bind:value={password} autocomplete="current-password" required autofocus />
+    </label>
+    {#if error}<p class="error-box">{error}</p>{/if}
+    <button class="btn primary" disabled={busy}>{busy ? 'Prüfe …' : 'Anmelden'}</button>
+  </form>
+</main>
+
+<style>
+  main {
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+  }
+  form {
+    width: 100%;
+    max-width: 360px;
+    align-items: stretch;
+    text-align: center;
+    padding: 28px 22px;
+  }
+  img {
+    margin: 0 auto;
+    border-radius: 16px;
+  }
+  .field {
+    text-align: left;
+  }
+</style>

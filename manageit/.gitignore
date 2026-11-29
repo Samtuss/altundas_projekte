@@ -1,0 +1,20 @@
+# Secrets – NIEMALS committen
+.env
+.env.*
+!.env.example
+
+# Dependencies & Builds
+node_modules/
+dist/
+build/
+.svelte-kit/
+
+# Datenbank (inkl. SQLite-WAL-Dateien)
+data/
+*.db
+*.db-journal
+*.sqlite
+
+# Sonstiges
+*.log
+.DS_Store

@@ -1,0 +1,16 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "manageit-dev",
+      "runtimeExecutable": "npm.cmd",
+      "runtimeArgs": ["run", "dev", "--prefix", "manageit"],
+      "port": 5173
+    },
+    {
+      "name": "manageit-prod",
+      "url": "http://localhost:3001",
+      "port": 3001
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+ALTER TABLE `events` ADD `study_days` integer;

@@ -1,0 +1,304 @@
+/*
+ * Design-Grundlage: alle Farben als CSS-Variablen ("Tokens").
+ * Dunkel ist Standard. Hell, wenn das System hell ist (und du nicht "dunkel" erzwingst)
+ * oder wenn du "hell" auswählst.
+ */
+:root {
+  color-scheme: dark;
+  --bg: #0f1218;
+  --surface: #171b23;
+  --surface-2: #1f2430;
+  --border: #2a3140;
+  --text: #e7eaf0;
+  --muted: #9099aa;
+  --accent: #7c93ff;
+  --accent-contrast: #0f1218;
+
+  /* Stundenplan-Status */
+  --entfall: #f26d6d;
+  --entfall-bg: rgba(242, 109, 109, 0.14);
+  --vertretung: #f2a94b;
+  --vertretung-bg: rgba(242, 169, 75, 0.15);
+  --geaendert: #c49bff;
+  --geaendert-bg: rgba(196, 155, 255, 0.14);
+
+  /* Termin-Typen */
+  --t-schularbeit: #ff7a85;
+  --t-test: #f2a94b;
+  --t-praesentation: #6fb7ff;
+  --t-hue: #5fd39a;
+  --t-sonstiges: #a3abbb;
+
+  --ok: #5fd39a;
+  --warn: #f2a94b;
+  --danger: #f26d6d;
+
+  --radius: 14px;
+  --radius-sm: 9px;
+  --shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+  --nav-h: 64px;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    color-scheme: light;
+    --bg: #f4f6fa;
+    --surface: #ffffff;
+    --surface-2: #eef1f6;
+    --border: #dde2ea;
+    --text: #161a22;
+    --muted: #5d6677;
+    --accent: #4560e6;
+    --accent-contrast: #ffffff;
+    --entfall: #d64545;
+    --entfall-bg: rgba(214, 69, 69, 0.1);
+    --vertretung: #c27712;
+    --vertretung-bg: rgba(194, 119, 18, 0.12);
+    --geaendert: #8a4fe0;
+    --geaendert-bg: rgba(138, 79, 224, 0.1);
+    --t-schularbeit: #d9465a;
+    --t-test: #c27712;
+    --t-praesentation: #2f7fd1;
+    --t-hue: #23945c;
+    --t-sonstiges: #6b7385;
+    --ok: #23945c;
+    --warn: #c27712;
+    --danger: #d64545;
+    --shadow: 0 6px 24px rgba(20, 30, 50, 0.08);
+  }
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f6fa;
+  --surface: #ffffff;
+  --surface-2: #eef1f6;
+  --border: #dde2ea;
+  --text: #161a22;
+  --muted: #5d6677;
+  --accent: #4560e6;
+  --accent-contrast: #ffffff;
+  --entfall: #d64545;
+  --entfall-bg: rgba(214, 69, 69, 0.1);
+  --vertretung: #c27712;
+  --vertretung-bg: rgba(194, 119, 18, 0.12);
+  --geaendert: #8a4fe0;
+  --geaendert-bg: rgba(138, 79, 224, 0.1);
+  --t-schularbeit: #d9465a;
+  --t-test: #c27712;
+  --t-praesentation: #2f7fd1;
+  --t-hue: #23945c;
+  --t-sonstiges: #6b7385;
+  --ok: #23945c;
+  --warn: #c27712;
+  --danger: #d64545;
+  --shadow: 0 6px 24px rgba(20, 30, 50, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.2;
+}
+h1 {
+  font-size: 1.5rem;
+}
+h2 {
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── Bausteine ───────────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 0.85rem;
+}
+.section-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 22px 2px 10px;
+}
+.empty {
+  color: var(--muted);
+  font-size: 0.92rem;
+  padding: 4px 2px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  cursor: pointer;
+  font-weight: 550;
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+.btn.danger {
+  color: var(--danger);
+}
+.btn.ghost {
+  background: transparent;
+  border-color: transparent;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.9rem;
+}
+.field > span {
+  color: var(--muted);
+}
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+textarea.input {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.badge.warn {
+  background: var(--vertretung-bg);
+  color: var(--warn);
+}
+.badge.danger {
+  background: var(--entfall-bg);
+  color: var(--danger);
+}
+
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.chip {
+  flex: none;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+/* Farbpunkt je Termin-Typ */
+.type-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+.type-schularbeit {
+  --type: var(--t-schularbeit);
+}
+.type-test {
+  --type: var(--t-test);
+}
+.type-praesentation {
+  --type: var(--t-praesentation);
+}
+.type-hue {
+  --type: var(--t-hue);
+}
+.type-sonstiges {
+  --type: var(--t-sonstiges);
+}
+.type-dot {
+  background: var(--type);
+}
+
+.error-box {
+  border: 1px solid var(--danger);
+  background: var(--entfall-bg);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 0.9rem;
+}

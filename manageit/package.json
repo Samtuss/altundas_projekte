@@ -1,0 +1,24 @@
+{
+  "name": "manageit",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,magenta \"npm run -s dev -w @manageit/server\" \"npm run -s dev -w @manageit/web\"",
+    "build": "npm run -s build -w @manageit/web",
+    "start": "npm run -s start -w @manageit/server",
+    "test": "npm run -s test --workspaces --if-present",
+    "typecheck": "npm run -s typecheck --workspaces --if-present",
+    "untis:check": "npm run -s untis:check -w @manageit/server --",
+    "db:generate": "npm run -s db:generate -w @manageit/server"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7",
+    "typescript": "^6.0.3"
+  }
+}

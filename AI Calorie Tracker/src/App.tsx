@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BookMarked, ChartLine, Gauge, Plus, UserRound, type LucideIcon } from 'lucide-react';
 import { useMediaQuery } from './lib/hooks';
 import { todayISO } from './lib/dates';
+import type { Meal } from './lib/db';
 import { ToastProvider } from './components/ui';
 import { DateSwitcher, DayLog, Summary } from './views/Today';
 import { AddPanel } from './views/AddPanel';
@@ -38,6 +39,7 @@ function BrandMark() {
 export default function App() {
   const [tab, setTabState] = useState<Tab>(readHash);
   const [date, setDate] = useState(todayISO());
+  const [addMeal, setAddMeal] = useState<Meal | undefined>();
   const desktop = useMediaQuery('(min-width: 900px)');
 
   useEffect(() => {
@@ -67,6 +69,16 @@ export default function App() {
 
   // On desktop "Add" lives on the Today screen.
   const effective: Tab = desktop && tab === 'add' ? 'today' : tab;
+  const startAdd = (meal?: Meal) => {
+    setAddMeal(meal);
+    if (desktop) {
+      const el = document.getElementById('food-input') as HTMLTextAreaElement | null;
+      el?.focus();
+      el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    } else {
+      setTab('add');
+    }
+  };
   const goSettings = () => {
     setTab('profile');
     setTimeout(() => document.getElementById('settings')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
@@ -74,6 +86,9 @@ export default function App() {
 
   return (
     <ToastProvider>
+      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>
+        Skip to content
+      </a>
       <div className="app">
         <nav className="rail" aria-label="Main">
           <div className="brand">
@@ -88,7 +103,7 @@ export default function App() {
           ))}
         </nav>
 
-        <main className="main">
+        <main className="main" id="main" tabIndex={-1} style={{ outline: 'none' }}>
           {effective === 'today' &&
             (desktop ? (
               <div className="page" key="today">
@@ -98,18 +113,17 @@ export default function App() {
                 <div className="today-grid">
                   <div className="stack">
                     <Summary date={date} />
-                    <DayLog date={date} />
+                    <DayLog date={date} onAdd={startAdd} />
                   </div>
                   <div className="side">
                     <div className="card">
                       <div className="card-title">
                         <h2>Add food</h2>
-                        <span className="keys">
-                          <kbd>Ctrl</kbd>
-                          <kbd>Enter</kbd>
+                        <span className="keys" title="Shift + Enter for a new line">
+                          <kbd>Enter</kbd> to estimate
                         </span>
                       </div>
-                      <AddPanel date={date} onGoSettings={goSettings} />
+                      <AddPanel date={date} meal={addMeal} onMealChange={setAddMeal} onGoSettings={goSettings} />
                     </div>
                     <Library date={date} compact />
                   </div>
@@ -121,10 +135,10 @@ export default function App() {
                   <DateSwitcher date={date} setDate={setDate} />
                 </div>
                 <Summary date={date} />
-                <DayLog date={date} />
+                <DayLog date={date} onAdd={startAdd} />
               </div>
             ))}
-          {effective === 'add' && <AddPanel date={date} docked onGoSettings={goSettings} />}
+          {effective === 'add' && <AddPanel date={date} meal={addMeal} onMealChange={setAddMeal} docked onGoSettings={goSettings} />}
           {effective === 'library' && (
             <div className="page" key="library">
               <Library date={date} />

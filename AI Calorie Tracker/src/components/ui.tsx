@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { X } from 'lucide-react';
 import { fmtN } from '../lib/nutrients';
 import type { Confidence as Conf } from '../lib/db';
 
@@ -79,16 +80,18 @@ export function Segmented<T extends string>({
   options,
   onChange,
   accent,
+  label,
 }: {
   value: T;
   options: { value: T; label: string }[];
   onChange: (v: T) => void;
   accent?: boolean;
+  label: string;
 }) {
   return (
-    <div className={`seg ${accent ? 'accent' : ''}`} role="radiogroup">
+    <div className={`seg ${accent ? 'accent' : ''}`} role="group" aria-label={label}>
       {options.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={o.value === value} className={o.value === value ? 'on' : ''} onClick={() => onChange(o.value)}>
+        <button key={o.value} type="button" aria-pressed={o.value === value} className={o.value === value ? 'on' : ''} onClick={() => onChange(o.value)}>
           {o.label}
         </button>
       ))}
@@ -178,21 +181,51 @@ export function ConfidenceMark({ level }: { level: Conf }) {
   );
 }
 
-export function Sheet({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Modal sheet: moves focus in, keeps Tab inside, Esc closes, focus returns to the opener. */
+export function Sheet({ onClose, title, children }: { onClose: () => void; title: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
+    const opener = document.activeElement as HTMLElement | null;
+    const node = ref.current!;
+    node.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        close.current();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const items = [...node.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === node)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    node.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
-      window.removeEventListener('keydown', onKey);
+      node.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
+      if (opener && document.contains(opener)) opener.focus();
     };
-  }, [onClose]);
+  }, []);
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sheet" role="dialog" aria-modal="true">
-        <div className="sheet-grip" aria-hidden />
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
+        <button className="icon-btn sheet-close" onClick={onClose} aria-label="Close">
+          <X size={18} strokeWidth={1.5} />
+        </button>
         {children}
       </div>
     </div>
@@ -258,7 +291,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastCtx.Provider value={show}>
       {children}
       {msg && (
-        <div className={`toast ${msg.error ? 'error' : ''}`} key={msg.id} role="status">
+        <div className={`toast ${msg.error ? 'error' : ''}`} key={msg.id} role={msg.error ? 'alert' : 'status'}>
           <span>{msg.text}</span>
           {msg.action ? (
             <button

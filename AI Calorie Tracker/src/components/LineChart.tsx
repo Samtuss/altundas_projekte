@@ -52,6 +52,7 @@ export function LineChart({
   yMin,
   yMax,
   stacked,
+  summary,
 }: {
   labels: string[];
   series: Series[];
@@ -60,6 +61,7 @@ export function LineChart({
   yMin?: number;
   yMax?: number;
   stacked?: boolean;
+  summary?: string;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const chart = useRef<Chart<'line'>>(null);
@@ -149,7 +151,7 @@ export function LineChart({
 
   return (
     <div className="chart-box">
-      <canvas ref={canvas} />
+      <canvas ref={canvas} role="img" aria-label={summary} />
     </div>
   );
 }

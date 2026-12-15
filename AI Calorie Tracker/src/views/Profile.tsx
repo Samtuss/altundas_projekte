@@ -6,7 +6,8 @@ import { ACTIVITY, GOAL_LABEL, type Targets } from '../lib/targets';
 import { fmtN } from '../lib/nutrients';
 import { shortDate, todayISO } from '../lib/dates';
 import { MODELS, setSettings, useSettings } from '../lib/settings';
-import { NumInput, Segmented, useToast } from '../components/ui';
+import { NumInput, Segmented, Sheet, useToast } from '../components/ui';
+import type { Backup } from '../lib/db';
 import { Download, Eye, EyeOff, RotateCcw, Upload, X } from 'lucide-react';
 
 const TARGET_ROWS: { key: keyof Targets; label: string; unit: string }[] = [
@@ -67,6 +68,7 @@ export function Profile() {
             <div className="stack tight">
               <span className="muted small">Goal</span>
               <Segmented<Goal>
+                label="Goal"
                 accent
                 value={profile.goal}
                 onChange={(g) => save({ goal: g })}
@@ -192,7 +194,7 @@ function WeightLog() {
         {weights[0] && <span className="mono dim">latest {fmtN(weights[0].kg, 1)} kg · {shortDate(weights[0].date)}</span>}
       </div>
       <div className="row">
-        <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} style={{ flex: 1.2 }} />
+        <input type="date" aria-label="Weigh-in date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} style={{ flex: 1.2 }} />
         <NumInput value={kg || todays?.kg || 0} onChange={setKg} placeholder="kg" style={{ flex: 1 }} aria-label="Weight in kg" />
         <button
           className="btn primary"
@@ -284,17 +286,27 @@ function DataCard() {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  async function doImport(f: File | undefined) {
+  const [pending, setPending] = useState<{ name: string; data: Backup } | null>(null);
+
+  async function readImport(f: File | undefined) {
     if (!f) return;
     try {
-      const data = JSON.parse(await f.text());
-      const replace = confirm(
-        'Import backup:\n\nOK = REPLACE all data on this device with the backup\nCancel = MERGE (add entries and items that are not here yet)',
-      );
-      await importAll(data, replace ? 'replace' : 'merge');
-      toast({ text: replace ? 'Backup restored' : 'Backup merged' });
+      const data = JSON.parse(await f.text()) as Backup;
+      if (data?.app !== 'ai-calorie-tracker') throw new Error('This file is not an AI Calorie Tracker backup.');
+      setPending({ name: f.name, data });
     } catch (e) {
-      toast({ text: `Import failed: ${e instanceof Error ? e.message : e}`, error: true });
+      toast({ text: `Could not read the file. ${e instanceof Error ? e.message : ''}`, error: true });
+    }
+  }
+
+  async function doImport(mode: 'replace' | 'merge') {
+    if (!pending) return;
+    try {
+      await importAll(pending.data, mode);
+      toast({ text: mode === 'replace' ? 'Backup restored' : 'Backup merged' });
+      setPending(null);
+    } catch (e) {
+      toast({ text: `Import failed. ${e instanceof Error ? e.message : ''}`, error: true });
     }
   }
 
@@ -315,7 +327,33 @@ function DataCard() {
           Import JSON
         </button>
       </div>
-      <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => { void doImport(e.target.files?.[0]); e.target.value = ''; }} />
+      <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => { void readImport(e.target.files?.[0]); e.target.value = ''; }} />
+      {pending && (
+        <Sheet onClose={() => setPending(null)} title="Import backup">
+          <div className="stack loose">
+            <div className="stack tight sheet-title">
+              <h2>Import backup</h2>
+              <p className="mono dim">
+                {pending.name} · {pending.data.entries?.length ?? 0} entries · {pending.data.savedItems?.length ?? 0} saved items ·{' '}
+                {pending.data.weights?.length ?? 0} weigh-ins
+              </p>
+            </div>
+            <div className="stack">
+              <button className="btn lg block" onClick={() => void doImport('merge')}>
+                Merge with this device
+              </button>
+              <p className="xs dim" style={{ marginTop: -4 }}>Adds entries and items that are not here yet. Nothing is deleted.</p>
+              <button className="btn lg block danger" onClick={() => void doImport('replace')}>
+                Replace all data on this device
+              </button>
+              <p className="xs dim" style={{ marginTop: -4 }}>Deletes this device's log, library and weigh-ins first. Export first if unsure.</p>
+            </div>
+            <button className="btn ghost block" onClick={() => setPending(null)}>
+              Cancel
+            </button>
+          </div>
+        </Sheet>
+      )}
     </div>
   );
 }

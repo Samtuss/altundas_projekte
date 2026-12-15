@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { MEALS, MEAL_LABEL, type Entry } from '../lib/db';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { MEALS, MEAL_LABEL, type Entry, type Meal } from '../lib/db';
 import { useEntries, useTargets } from '../lib/hooks';
 import { sumNutrients, fmtN } from '../lib/nutrients';
 import { addDays, prettyDate, todayISO } from '../lib/dates';
@@ -16,10 +16,12 @@ export function DateSwitcher({ date, setDate }: { date: string; setDate: (d: str
       <button className="icon-btn" onClick={() => setDate(addDays(date, -1))} aria-label="Previous day">
         <ChevronLeft size={18} strokeWidth={1.5} />
       </button>
-      <button className="label" onClick={() => ref.current?.showPicker?.()} aria-label="Pick a date">
-        {prettyDate(date)}
-        <input ref={ref} type="date" value={date} tabIndex={-1} onChange={(e) => e.target.value && setDate(e.target.value)} />
-      </button>
+      <h1 className="date-title">
+        <button className="label" onClick={() => ref.current?.showPicker?.()} title="Pick a date">
+          {prettyDate(date)}
+        </button>
+      </h1>
+      <input ref={ref} type="date" value={date} tabIndex={-1} aria-hidden="true" onChange={(e) => e.target.value && setDate(e.target.value)} />
       <button className="icon-btn" onClick={() => setDate(addDays(date, 1))} aria-label="Next day">
         <ChevronRight size={18} strokeWidth={1.5} />
       </button>
@@ -125,7 +127,7 @@ function Mini({ k, v, t, unit, limit, decimals = 0 }: { k: string; v: number; t:
   );
 }
 
-export function DayLog({ date }: { date: string }) {
+export function DayLog({ date, onAdd }: { date: string; onAdd: (meal?: Meal) => void }) {
   const entries = useEntries(date);
   const [editing, setEditing] = useState<Draft | null>(null);
 
@@ -137,27 +139,41 @@ export function DayLog({ date }: { date: string }) {
           {entries.length} {entries.length === 1 ? 'entry' : 'entries'}
         </span>
       </div>
-      {entries.length === 0 && <p className="empty">Nothing logged {date === todayISO() ? 'yet today' : 'on this day'}</p>}
-      {MEALS.map((meal) => {
-        const list = entries.filter((e) => e.meal === meal);
-        if (!list.length) return null;
-        const tot = sumNutrients(list.map((e) => e.nutrients));
-        return (
-          <div className="meal-group" key={meal}>
-            <div className="meal-head">
-              <h3>{MEAL_LABEL[meal]}</h3>
-              <span className="mono dim">
-                {fmtN(tot.calories)} kcal · {fmtN(tot.protein_g)} g protein
-              </span>
-            </div>
-            {list.map((e) => (
-              <EntryRow key={e.id} e={e} onClick={() => setEditing(draftFromEntry(e))} />
-            ))}
-          </div>
-        );
-      })}
+      {entries.length === 0 && (
+        <div className="empty stack" style={{ alignItems: 'center' }}>
+          <span>Nothing logged {date === todayISO() ? 'yet today' : 'on this day'}</span>
+          <button className="btn sm" onClick={() => onAdd()}>
+            <Plus size={16} strokeWidth={1.5} />
+            Add food
+          </button>
+        </div>
+      )}
+      {entries.length > 0 &&
+        MEALS.map((meal) => {
+          const list = entries.filter((e) => e.meal === meal);
+          const tot = sumNutrients(list.map((e) => e.nutrients));
+          return (
+            <section className="meal-group" key={meal} aria-label={MEAL_LABEL[meal]}>
+              <div className="meal-head">
+                <h3>{MEAL_LABEL[meal]}</h3>
+                {list.length > 0 && (
+                  <span className="mono dim">
+                    {fmtN(tot.calories)} kcal · {fmtN(tot.protein_g)} g protein
+                  </span>
+                )}
+              </div>
+              {list.map((e) => (
+                <EntryRow key={e.id} e={e} onClick={() => setEditing(draftFromEntry(e))} />
+              ))}
+              <button className="add-to-meal" onClick={() => onAdd(meal)}>
+                <Plus size={16} strokeWidth={1.5} />
+                Add to {MEAL_LABEL[meal].toLowerCase()}
+              </button>
+            </section>
+          );
+        })}
       {editing && (
-        <Sheet onClose={() => setEditing(null)}>
+        <Sheet onClose={() => setEditing(null)} title={`Edit ${editing.name}`}>
           <ReviewCard draft={editing} setDraft={setEditing} mode="entry" onDone={() => setEditing(null)} />
         </Sheet>
       )}
@@ -169,7 +185,7 @@ function EntryRow({ e, onClick }: { e: Entry; onClick: () => void }) {
   const n = e.nutrients;
   const waterOnly = n.water_ml > 0 && n.calories === 0;
   return (
-    <div className="entry" onClick={onClick} role="button" tabIndex={0} onKeyDown={(k) => k.key === 'Enter' && onClick()}>
+    <button className="entry" onClick={onClick}>
       <div className="grow">
         <div className="name ellipsis">{e.name}</div>
         <div className="meta ellipsis">
@@ -183,6 +199,6 @@ function EntryRow({ e, onClick }: { e: Entry; onClick: () => void }) {
         {fmtN(n.calories)}
         <small>kcal</small>
       </div>
-    </div>
+    </button>
   );
 }

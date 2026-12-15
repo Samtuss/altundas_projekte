@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type SavedItem } from '../lib/db';
+import { db, MEAL_LABEL, type Meal, type SavedItem } from '../lib/db';
 import { ClaudeError, estimateNutrition, fileToImage } from '../lib/claude';
 import { draftFromEstimate, draftFromSaved, quickWater, type Draft } from '../lib/actions';
 import { findLibraryMatch } from '../lib/match';
@@ -10,14 +10,26 @@ import { prettyDate, todayISO } from '../lib/dates';
 import { useSettings } from '../lib/settings';
 import { ReviewCard } from '../components/ReviewCard';
 import { useToast } from '../components/ui';
-import { ArrowRight, Camera, CircleAlert, Droplet, ImagePlus, KeyRound, Pin, X } from 'lucide-react';
+import { ArrowRight, Camera, CircleAlert, Droplet, ImagePlus, KeyRound, Star, X } from 'lucide-react';
 
 const IC = { size: 16, strokeWidth: 1.5 } as const;
 
 const TEXT_KEY = 'act.pendingText';
 const HINT_KEY = 'act.pendingHint';
 
-export function AddPanel({ date, docked, onGoSettings }: { date: string; docked?: boolean; onGoSettings: () => void }) {
+export function AddPanel({
+  date,
+  docked,
+  meal,
+  onMealChange,
+  onGoSettings,
+}: {
+  date: string;
+  docked?: boolean;
+  meal?: Meal;
+  onMealChange: (m: Meal | undefined) => void;
+  onGoSettings: () => void;
+}) {
   const toast = useToast();
   const { apiKey } = useSettings();
   const { profile, math } = useTargets();
@@ -63,6 +75,7 @@ export function AddPanel({ date, docked, onGoSettings }: { date: string; docked?
     setError(null);
     setCost(undefined);
     setDismissedMatch(null);
+    onMealChange(undefined);
     localStorage.removeItem(TEXT_KEY);
     localStorage.removeItem(HINT_KEY);
   }
@@ -86,7 +99,8 @@ export function AddPanel({ date, docked, onGoSettings }: { date: string; docked?
         setQuestion(res.question);
       } else {
         setQuestion(null);
-        setDraft(draftFromEstimate(res.estimate, [text, hint, clarAnswer].filter(Boolean).join(' · '), date));
+        const d = draftFromEstimate(res.estimate, [text, hint, clarAnswer].filter(Boolean).join(' · '), date);
+        setDraft(meal ? { ...d, meal } : d);
       }
     } catch (e) {
       setError(e instanceof ClaudeError ? e : new ClaudeError('other', String(e)));
@@ -105,12 +119,24 @@ export function AddPanel({ date, docked, onGoSettings }: { date: string; docked?
   }
 
   const useSaved = (s: SavedItem) => {
-    setDraft(draftFromSaved(s, date));
+    const d = draftFromSaved(s, date);
+    setDraft(meal ? { ...d, meal } : d);
     setCost(undefined);
   };
 
   const composer = (
     <div className="composer">
+      {docked && <h1 className="sr-only">Add food</h1>}
+      {meal && (
+        <div className="row">
+          <span className="small muted">
+            Adding to <span style={{ color: 'var(--text)' }}>{MEAL_LABEL[meal]}</span>
+          </span>
+          <button className="icon-btn sm" onClick={() => onMealChange(undefined)} aria-label="Clear meal">
+            <X size={14} strokeWidth={1.5} />
+          </button>
+        </div>
+      )}
       {date !== todayISO() && (
         <p className="small muted">
           Logging to <span style={{ color: 'var(--text)' }}>{prettyDate(date)}</span>
@@ -128,17 +154,29 @@ export function AddPanel({ date, docked, onGoSettings }: { date: string; docked?
         </div>
       )}
       <textarea
+        id="food-input"
         placeholder="What did you eat? e.g. 2 scrambled eggs with butter, a slice of sourdough and a black coffee"
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void estimate();
+          // Chat convention on devices with a keyboard: Enter sends, Shift+Enter adds a line.
+          const finePointer = window.matchMedia('(pointer: fine)').matches;
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing && (e.metaKey || e.ctrlKey || (finePointer && !e.shiftKey))) {
+            e.preventDefault();
+            void estimate();
+          }
         }}
         disabled={loading}
         aria-label="What did you eat?"
       />
       {showHint && (
-        <input placeholder="Portion / quantity hint (optional), e.g. 350 g cooked rice" value={hint} onChange={(e) => setHint(e.target.value)} disabled={loading} />
+        <input
+          placeholder="Portion hint, e.g. 350 g cooked rice"
+          aria-label="Portion or quantity hint (optional)"
+          value={hint}
+          onChange={(e) => setHint(e.target.value)}
+          disabled={loading}
+        />
       )}
       <div className="tools">
         {image && (
@@ -162,9 +200,19 @@ export function AddPanel({ date, docked, onGoSettings }: { date: string; docked?
         )}
         <div className="grow" />
         <button className="btn primary lg" onClick={() => void estimate()} disabled={loading || (!text.trim() && !image)} style={{ minWidth: 120 }}>
-          {loading ? <span className="spinner" /> : 'Estimate'}
+          {loading ? (
+            <>
+              <span className="spinner" aria-hidden />
+              Estimating
+            </>
+          ) : (
+            'Estimate'
+          )}
         </button>
       </div>
+      <span className="sr-only" role="status">
+        {loading ? 'Estimating nutrition, this takes a few seconds' : ''}
+      </span>
       <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void onPickFile(e.target.files?.[0]); e.target.value = ''; }} />
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { void onPickFile(e.target.files?.[0]); e.target.value = ''; }} />
     </div>
@@ -192,7 +240,7 @@ export function AddPanel({ date, docked, onGoSettings }: { date: string; docked?
       )}
 
       {error && (
-        <div className="notice error">
+        <div className="notice error" role="alert">
           <CircleAlert {...IC} />
           <div className="grow stack" style={{ gap: 8 }}>
             <span>{error.message}</span>
@@ -218,6 +266,7 @@ export function AddPanel({ date, docked, onGoSettings }: { date: string; docked?
               className="grow"
               value={answer}
               placeholder="Your answer"
+              aria-label={`Answer: ${question}`}
               autoFocus
               onChange={(e) => setAnswer(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && answer.trim() && void estimate(answer)}
@@ -243,7 +292,7 @@ export function AddPanel({ date, docked, onGoSettings }: { date: string; docked?
               <div className="chips">
                 {quick.map((s) => (
                   <button key={s.id} className="chip" onClick={() => useSaved(s)}>
-                    {s.favorite ? <Pin size={14} strokeWidth={1.5} /> : null}
+                    {s.favorite ? <Star size={14} strokeWidth={1.5} aria-label="Favorite" /> : null}
                     {s.name}
                   </button>
                 ))}

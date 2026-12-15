@@ -7,7 +7,7 @@ import { emptyNutrients, fmtN } from '../lib/nutrients';
 import { nowTime, mealForTime } from '../lib/dates';
 import { MultiplierPicker, Sheet, useToast } from '../components/ui';
 import { ReviewCard } from '../components/ReviewCard';
-import { Pin, Plus, Search } from 'lucide-react';
+import { Plus, Search, Star } from 'lucide-react';
 
 type Filter = 'all' | 'favorites' | 'recent' | Category;
 
@@ -68,7 +68,7 @@ export function Library({ date, compact }: { date: string; compact?: boolean }) 
 
   const filters: { v: Filter; label: string }[] = [
     { v: 'all', label: 'All' },
-    { v: 'favorites', label: 'Pinned' },
+    { v: 'favorites', label: 'Favorites' },
     { v: 'recent', label: 'Recent' },
     ...CATEGORIES.map((c) => ({ v: c as Filter, label: CATEGORY_LABEL[c] })),
   ];
@@ -105,26 +105,20 @@ export function Library({ date, compact }: { date: string; compact?: boolean }) 
             <div className="lib-item">
               <button
                 className={`icon-btn sm pin ${item.favorite ? 'on' : ''}`}
-                aria-label={item.favorite ? `Unpin ${item.name}` : `Pin ${item.name}`}
+                aria-label={`Favorite ${item.name}`}
                 aria-pressed={!!item.favorite}
                 onClick={() => db.savedItems.update(item.id!, { favorite: item.favorite ? 0 : 1 })}
               >
-                <Pin size={16} strokeWidth={1.5} />
+                <Star size={16} strokeWidth={1.5} />
               </button>
-              <div
-                className="body"
-                onClick={() => setReview({ draft: draftFromSaved(item, date), mode: 'library' })}
-                onKeyDown={(e) => e.key === 'Enter' && setReview({ draft: draftFromSaved(item, date), mode: 'library' })}
-                role="button"
-                tabIndex={0}
-              >
+              <button className="body" onClick={() => setReview({ draft: draftFromSaved(item, date), mode: 'library' })}>
                 <div className="ellipsis">{item.name}</div>
                 <div className="meta ellipsis">
                   {CATEGORY_LABEL[item.category].replace(/s$/, '')} · {fmtN(item.nutrients.calories)} kcal · P {fmtN(item.nutrients.protein_g)} · C{' '}
                   {fmtN(item.nutrients.carbs_g)} · F {fmtN(item.nutrients.fat_g)}
                   {item.category === 'recipe' && item.recipeServings ? ` · per serving of ${item.recipeServings}` : ''}
                 </div>
-              </div>
+              </button>
               <button
                 className={`btn sm ${relog?.item.id === item.id ? 'ghost' : ''}`}
                 onClick={() => setRelog(relog?.item.id === item.id ? null : { item, mult: 1 })}
@@ -152,7 +146,7 @@ export function Library({ date, compact }: { date: string; compact?: boolean }) 
       </div>
 
       {review && (
-        <Sheet onClose={() => setReview(null)}>
+        <Sheet onClose={() => setReview(null)} title={review.mode === 'new' ? `Log ${review.draft.name}` : `Edit ${review.draft.name}`}>
           <ReviewCard
             draft={review.draft}
             setDraft={(d) => setReview({ ...review, draft: d })}

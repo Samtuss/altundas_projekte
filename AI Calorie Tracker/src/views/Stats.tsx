@@ -97,6 +97,7 @@ export function Stats() {
       <div className="page-head">
         <h1>Statistics</h1>
         <Segmented<Range>
+          label="Time range"
           value={range}
           onChange={setRange}
           options={[
@@ -280,7 +281,16 @@ function ChartCard({
       </div>
       {hasData ? (
         <>
-          <LineChart labels={labels} series={series} yUnit={unit} y2Unit={y2Unit} stacked={stacked} yMin={yMin} yMax={yMax} />
+          <LineChart
+            labels={labels}
+            series={series}
+            yUnit={unit}
+            y2Unit={y2Unit}
+            stacked={stacked}
+            yMin={yMin}
+            yMax={yMax}
+            summary={describe(title, series, labels, unit)}
+          />
           <Legend items={series.map((s) => ({ label: s.label, color: s.color, dashed: s.dashed, dot: s.dot }))} />
         </>
       ) : (
@@ -288,4 +298,19 @@ function ChartCard({
       )}
     </div>
   );
+}
+
+/** Text alternative for a chart: range, and average / latest of each solid series. */
+function describe(title: string, series: Series[], labels: string[], unit: string): string {
+  const parts = series
+    .filter((s) => !s.dashed)
+    .map((s) => {
+      const vals = s.data.filter((v): v is number => v !== null);
+      if (!vals.length) return `${s.label}: no data`;
+      const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+      return `${s.label}: average ${fmtN(avg, 1)} ${unit}, latest ${fmtN(vals[vals.length - 1], 1)} ${unit}`;
+    });
+  const target = series.find((s) => s.dashed);
+  const t = target?.data.find((v) => v !== null);
+  return `${title} chart, ${labels[0]} to ${labels[labels.length - 1]}. ${parts.join('. ')}${t != null ? `. ${target!.label} ${fmtN(t, 1)} ${unit}` : ''}`;
 }

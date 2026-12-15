@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { db } from './lib/db';
+import './fonts.css';
 import './styles.css';
 
 declare const __SINGLE_FILE__: boolean;

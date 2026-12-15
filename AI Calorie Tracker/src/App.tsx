@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { BookMarked, ChartLine, Gauge, Plus, UserRound, type LucideIcon } from 'lucide-react';
 import { useMediaQuery } from './lib/hooks';
 import { todayISO } from './lib/dates';
 import { ToastProvider } from './components/ui';
@@ -9,17 +10,29 @@ import { Stats } from './views/Stats';
 import { Profile } from './views/Profile';
 
 type Tab = 'today' | 'add' | 'library' | 'stats' | 'profile';
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'today', label: 'Today' },
-  { id: 'add', label: 'Add' },
-  { id: 'library', label: 'Library' },
-  { id: 'stats', label: 'Stats' },
-  { id: 'profile', label: 'Profile' },
+const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
+  { id: 'today', label: 'Today', icon: Gauge },
+  { id: 'add', label: 'Add', icon: Plus },
+  { id: 'library', label: 'Library', icon: BookMarked },
+  { id: 'stats', label: 'Stats', icon: ChartLine },
+  { id: 'profile', label: 'Profile', icon: UserRound },
 ];
+const ICON = { size: 18, strokeWidth: 1.5 } as const;
 
 function readHash(): Tab {
   const h = location.hash.replace('#', '') as Tab;
   return TABS.some((t) => t.id === h) ? h : 'today';
+}
+
+/** Flat mark: a scale dial with a needle. */
+function BrandMark() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
+      <circle cx="10" cy="10" r="8.25" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M10 10 L13.6 5.6" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+      <path d="M10 1.75v2.1M18.25 10h-2.1M1.75 10h2.1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
 }
 
 export default function App() {
@@ -64,10 +77,12 @@ export default function App() {
       <div className="app">
         <nav className="rail" aria-label="Main">
           <div className="brand">
-            Calorie Tracker <span>· AI</span>
+            <BrandMark />
+            Calorie Tracker
           </div>
           {TABS.filter((t) => t.id !== 'add').map((t) => (
-            <button key={t.id} className={effective === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
+            <button key={t.id} className={effective === t.id ? 'active' : ''} onClick={() => setTab(t.id)} aria-current={effective === t.id ? 'page' : undefined}>
+              <t.icon {...ICON} />
               {t.label}
             </button>
           ))}
@@ -76,7 +91,7 @@ export default function App() {
         <main className="main">
           {effective === 'today' &&
             (desktop ? (
-              <div className="page">
+              <div className="page" key="today">
                 <div className="page-head">
                   <DateSwitcher date={date} setDate={setDate} />
                 </div>
@@ -89,7 +104,10 @@ export default function App() {
                     <div className="card">
                       <div className="card-title">
                         <h2>Add food</h2>
-                        <span className="dim xs">Ctrl + Enter to estimate</span>
+                        <span className="keys">
+                          <kbd>Ctrl</kbd>
+                          <kbd>Enter</kbd>
+                        </span>
                       </div>
                       <AddPanel date={date} onGoSettings={goSettings} />
                     </div>
@@ -98,8 +116,8 @@ export default function App() {
                 </div>
               </div>
             ) : (
-              <div className="page">
-                <div className="page-head">
+              <div className="page" key="today-m">
+                <div className="mobile-top">
                   <DateSwitcher date={date} setDate={setDate} />
                 </div>
                 <Summary date={date} />
@@ -108,7 +126,7 @@ export default function App() {
             ))}
           {effective === 'add' && <AddPanel date={date} docked onGoSettings={goSettings} />}
           {effective === 'library' && (
-            <div className="page">
+            <div className="page" key="library">
               <Library date={date} />
             </div>
           )}
@@ -119,13 +137,15 @@ export default function App() {
         <nav className="tabbar" aria-label="Main">
           {TABS.map((t) =>
             t.id === 'add' ? (
-              <button key={t.id} className={`tab add-tab ${tab === 'add' ? 'active' : ''}`} onClick={() => setTab('add')} aria-label="Add food">
-                <span className="plus">+</span>
+              <button key={t.id} className={`tab ${tab === 'add' ? 'active' : ''}`} onClick={() => setTab('add')} aria-label="Add food">
+                <span className="tab-add">
+                  <Plus size={22} strokeWidth={1.75} />
+                </span>
               </button>
             ) : (
-              <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>
+              <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
+                <t.icon size={20} strokeWidth={1.5} />
                 <span>{t.label}</span>
-                <span className="dot" />
               </button>
             ),
           )}

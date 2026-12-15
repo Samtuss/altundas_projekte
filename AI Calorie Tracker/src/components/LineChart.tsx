@@ -16,18 +16,18 @@ Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryS
 
 export const C = {
   blue: '#3a6bc9',
-  blueLight: '#7c9ee0',
-  blueSoft: 'rgba(58,107,201,0.16)',
-  grey: '#8b8d98',
-  greyDark: '#4a4c55',
-  greyDim: '#2c2c35',
+  blueInk: '#7397dd',
+  hi: '#c9c9d0',
+  grey: '#80808a',
+  greyDark: '#4a4a53',
+  greyDim: '#26262d',
   red: '#e5484d',
-  grid: '#17171c',
-  text: '#8b8d98',
+  grid: '#131317',
+  text: '#80808a',
 };
 
 Chart.defaults.color = C.text;
-Chart.defaults.font.family = "Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+Chart.defaults.font.family = "'Geist Mono', ui-monospace, Consolas, monospace";
 Chart.defaults.font.size = 11;
 
 export interface Series {
@@ -41,6 +41,7 @@ export interface Series {
   axis?: 'y' | 'y2';
   stack?: string;
   spanGaps?: boolean;
+  dot?: boolean;
 }
 
 export function LineChart({
@@ -72,8 +73,11 @@ export function LineChart({
       borderWidth: s.width ?? 2,
       borderDash: s.dashed ? [5, 4] : undefined,
       pointRadius: s.points ? (labels.length > 60 ? 1.5 : 2.5) : 0,
+      pointBackgroundColor: s.color,
+      pointBorderWidth: 0,
       pointHoverRadius: 4,
-      tension: 0.3,
+      tension: 0.35,
+      cubicInterpolationMode: 'monotone',
       fill: s.fill ?? false,
       spanGaps: s.spanGaps ?? true,
       yAxisID: s.axis ?? 'y',
@@ -89,13 +93,19 @@ export function LineChart({
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#141418',
-          borderColor: '#2c2c35',
+          backgroundColor: '#1c1c21',
+          borderColor: 'rgba(237,237,240,0.13)',
           borderWidth: 1,
-          titleColor: '#ececef',
-          bodyColor: '#c7c8ce',
-          padding: 10,
+          titleColor: '#ededf0',
+          bodyColor: '#a3a3ab',
+          titleFont: { family: "'Geist', system-ui, sans-serif", size: 12, weight: 500 },
+          bodyFont: { family: "'Geist Mono', ui-monospace, monospace", size: 11 },
+          padding: 12,
           boxPadding: 4,
+          boxWidth: 8,
+          boxHeight: 8,
+          usePointStyle: true,
+          cornerRadius: 10,
           callbacks: {
             label: (ctx) => {
               const v = ctx.parsed.y;
@@ -110,7 +120,7 @@ export function LineChart({
         x: {
           grid: { display: false },
           border: { color: C.greyDim },
-          ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: many ? 6 : 8 },
+          ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: many ? 6 : 8, padding: 8 },
         },
         y: {
           stacked: !!stacked,
@@ -118,7 +128,7 @@ export function LineChart({
           max: yMax,
           grid: { color: C.grid },
           border: { display: false },
-          ticks: { maxTicksLimit: 5 },
+          ticks: { maxTicksLimit: 5, padding: 8 },
         },
         ...(y2Unit !== undefined
           ? { y2: { position: 'right' as const, grid: { display: false }, border: { display: false }, ticks: { maxTicksLimit: 5 } } }
@@ -149,12 +159,12 @@ function hexA(hex: string, a: number) {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
 
-export function Legend({ items }: { items: { label: string; color: string; dashed?: boolean }[] }) {
+export function Legend({ items }: { items: { label: string; color: string; dashed?: boolean; dot?: boolean }[] }) {
   return (
     <div className="legend">
       {items.map((i) => (
         <span key={i.label} style={{ color: i.color }}>
-          <i className={i.dashed ? 'dash' : ''} style={{ background: i.color }} />
+          <i className={i.dashed ? 'dash' : i.dot ? 'dot' : ''} style={{ background: i.color }} />
           <span className="muted">{i.label}</span>
         </span>
       ))}

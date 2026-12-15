@@ -7,6 +7,7 @@ import { fmtN } from '../lib/nutrients';
 import { shortDate, todayISO } from '../lib/dates';
 import { MODELS, setSettings, useSettings } from '../lib/settings';
 import { NumInput, Segmented, useToast } from '../components/ui';
+import { Download, Eye, EyeOff, RotateCcw, Upload, X } from 'lucide-react';
 
 const TARGET_ROWS: { key: keyof Targets; label: string; unit: string }[] = [
   { key: 'calories', label: 'Calories', unit: 'kcal' },
@@ -100,7 +101,7 @@ export function Profile() {
         <div className="stack">
           <div className="card stack">
             <h2>Daily targets</h2>
-            <div className="math tnum">
+            <div className="math">
               <span>BMR (Mifflin-St Jeor){weightKg !== profile.weightKg ? `, latest weigh-in ${fmtN(weightKg, 1)} kg` : ''}</span>
               <b>{fmtN(math.bmr)} kcal</b>
               <span>× activity {math.activityFactor} = TDEE</span>
@@ -110,11 +111,14 @@ export function Profile() {
                 {math.goalAdjust >= 0 ? '+' : ''}
                 {fmtN(math.goalAdjust)} kcal
               </b>
-              <span>Protein {math.proteinPerKg} g/kg · fat ≥ {math.fatPerKg} g/kg and ≥ 25% kcal · carbs fill the rest</span>
-              <b />
+              <span className="total">Daily calories</span>
+              <b>{fmtN(math.auto.calories)} kcal</b>
             </div>
+            <p className="xs dim">
+              Protein {math.proteinPerKg} g/kg · fat at least {math.fatPerKg} g/kg and 25% of calories · carbs fill the rest
+            </p>
             <hr className="hr" />
-            <span className="muted xs">Leave a field empty to use the calculated value. Overrides are shown in blue.</span>
+            <span className="xs dim">Leave a field empty to use the calculated value. Your own values have a blue outline.</span>
             {TARGET_ROWS.map(({ key, label, unit }) => (
               <TargetRow
                 key={`${key}-${profile.overrides?.[key as keyof TargetOverrides] ?? ''}`}
@@ -146,16 +150,16 @@ function TargetRow({ label, unit, auto, final, override, onChange }: { label: st
     <div className="target-row">
       <div>
         <div className="small">{label}</div>
-        <div className="auto tnum">
+        <div className="auto">
           {isOver ? `calculated ${fmtN(auto)} ${unit}` : `${fmtN(final)} ${unit}`}
         </div>
       </div>
       <input
         inputMode="decimal"
-        className="tnum"
+        className={isOver ? 'overridden' : ''}
+        aria-label={`${label} target`}
         placeholder={fmtN(final)}
         value={text}
-        style={isOver ? { borderColor: 'var(--accent)' } : undefined}
         onChange={(e) => setText(e.target.value)}
         onBlur={() => {
           const v = parseFloat(text.replace(',', '.'));
@@ -164,7 +168,9 @@ function TargetRow({ label, unit, auto, final, override, onChange }: { label: st
         }}
       />
       {isOver ? (
-        <button className="icon-btn" title="Reset to calculated" onClick={() => { setText(''); onChange(undefined); }}>↺</button>
+        <button className="icon-btn sm" title="Reset to calculated" aria-label={`Reset ${label}`} onClick={() => { setText(''); onChange(undefined); }}>
+          <RotateCcw size={14} strokeWidth={1.5} />
+        </button>
       ) : (
         <span />
       )}
@@ -183,7 +189,7 @@ function WeightLog() {
     <div className="card stack">
       <div className="spread">
         <h2>Weigh-in</h2>
-        {weights[0] && <span className="muted small tnum">latest {fmtN(weights[0].kg, 1)} kg · {shortDate(weights[0].date)}</span>}
+        {weights[0] && <span className="mono dim">latest {fmtN(weights[0].kg, 1)} kg · {shortDate(weights[0].date)}</span>}
       </div>
       <div className="row">
         <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} style={{ flex: 1.2 }} />
@@ -202,17 +208,17 @@ function WeightLog() {
       </div>
       <div className="weight-list">
         {weights.slice(0, 60).map((w) => (
-          <div className="w tnum" key={w.date}>
+          <div className="w" key={w.date}>
             <span className="muted">{shortDate(w.date)}</span>
             <span className="row">
-              {fmtN(w.kg, 1)} kg
-              <button className="icon-btn" style={{ width: 30, height: 30, fontSize: 14 }} aria-label="Delete weigh-in" onClick={() => db.weights.delete(w.date)}>
-                ×
+              <span className="mono">{fmtN(w.kg, 1)} kg</span>
+              <button className="icon-btn sm" aria-label={`Delete weigh-in ${shortDate(w.date)}`} onClick={() => db.weights.delete(w.date)}>
+                <X size={14} strokeWidth={1.5} />
               </button>
             </span>
           </div>
         ))}
-        {weights.length === 0 && <p className="empty">No weigh-ins yet.</p>}
+        {weights.length === 0 && <p className="empty">No weigh-ins yet</p>}
       </div>
     </div>
   );
@@ -236,10 +242,12 @@ function SettingsCard() {
             value={s.apiKey}
             onChange={(e) => setSettings({ apiKey: e.target.value.trim() })}
           />
-          <button className="btn sm" onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button>
+          <button className="icon-btn" onClick={() => setShow(!show)} aria-label={show ? 'Hide key' : 'Show key'}>
+            {show ? <EyeOff size={18} strokeWidth={1.5} /> : <Eye size={18} strokeWidth={1.5} />}
+          </button>
         </div>
       </label>
-      <p className="muted xs">
+      <p className="xs dim">
         Stored only in this browser (localStorage) on this device and sent only to api.anthropic.com. Anyone with access to this
         device/browser profile can read it — use a key with a spending limit.
       </p>
@@ -293,13 +301,19 @@ function DataCard() {
   return (
     <div className="card stack">
       <h2>Data</h2>
-      <p className="muted small tnum">
+      <p className="muted small">
         All data stays on this device (IndexedDB): {counts?.e ?? 0} entries, {counts?.s ?? 0} saved items, {counts?.w ?? 0} weigh-ins. Export to back
         up or move between phone and desktop.
       </p>
       <div className="row">
-        <button className="btn grow" onClick={doExport}>Export JSON</button>
-        <button className="btn grow" onClick={() => fileRef.current?.click()}>Import JSON</button>
+        <button className="btn grow" onClick={doExport}>
+          <Download size={16} strokeWidth={1.5} />
+          Export JSON
+        </button>
+        <button className="btn grow" onClick={() => fileRef.current?.click()}>
+          <Upload size={16} strokeWidth={1.5} />
+          Import JSON
+        </button>
       </div>
       <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => { void doImport(e.target.files?.[0]); e.target.value = ''; }} />
     </div>

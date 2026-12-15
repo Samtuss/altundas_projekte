@@ -10,6 +10,9 @@ import { prettyDate, todayISO } from '../lib/dates';
 import { useSettings } from '../lib/settings';
 import { ReviewCard } from '../components/ReviewCard';
 import { useToast } from '../components/ui';
+import { ArrowRight, Camera, CircleAlert, Droplet, ImagePlus, KeyRound, Pin, X } from 'lucide-react';
+
+const IC = { size: 16, strokeWidth: 1.5 } as const;
 
 const TEXT_KEY = 'act.pendingText';
 const HINT_KEY = 'act.pendingHint';
@@ -108,13 +111,20 @@ export function AddPanel({ date, docked, onGoSettings }: { date: string; docked?
 
   const composer = (
     <div className="composer">
-      {date !== todayISO() && <p className="small muted">Logging to <b style={{ color: 'var(--text)' }}>{prettyDate(date)}</b></p>}
+      {date !== todayISO() && (
+        <p className="small muted">
+          Logging to <span style={{ color: 'var(--text)' }}>{prettyDate(date)}</span>
+        </p>
+      )}
       {!apiKey && (
-        <div className="notice info small">
-          Add your Anthropic API key to get estimates.{' '}
-          <button className="btn sm ghost" style={{ color: 'var(--accent-hi)', padding: 0, minHeight: 0 }} onClick={onGoSettings}>
-            Open settings →
-          </button>
+        <div className="notice">
+          <KeyRound {...IC} />
+          <span className="grow">
+            Add your Anthropic API key to get estimates{' '}
+            <button className="link" onClick={onGoSettings}>
+              Settings <ArrowRight size={14} strokeWidth={1.5} />
+            </button>
+          </span>
         </div>
       )}
       <textarea
@@ -134,14 +144,24 @@ export function AddPanel({ date, docked, onGoSettings }: { date: string; docked?
         {image && (
           <div className="thumb">
             <img src={image.dataUrl} alt="Food" />
-            <button onClick={() => setImage(null)} aria-label="Remove photo">×</button>
+            <button onClick={() => setImage(null)} aria-label="Remove photo">
+              <X size={12} strokeWidth={2} />
+            </button>
           </div>
         )}
-        <button className="btn sm" onClick={() => camRef.current?.click()} disabled={loading}>Camera</button>
-        <button className="btn sm" onClick={() => fileRef.current?.click()} disabled={loading}>Photo</button>
-        {!showHint && <button className="btn sm ghost" onClick={() => setShowHint(true)}>+ Portion hint</button>}
+        <button className="icon-btn" onClick={() => camRef.current?.click()} disabled={loading} aria-label="Take a photo" title="Take a photo">
+          <Camera size={18} strokeWidth={1.5} />
+        </button>
+        <button className="icon-btn" onClick={() => fileRef.current?.click()} disabled={loading} aria-label="Attach a photo" title="Attach a photo">
+          <ImagePlus size={18} strokeWidth={1.5} />
+        </button>
+        {!showHint && (
+          <button className="btn sm ghost" onClick={() => setShowHint(true)}>
+            Portion hint
+          </button>
+        )}
         <div className="grow" />
-        <button className="btn primary" onClick={() => void estimate()} disabled={loading || (!text.trim() && !image)} style={{ minWidth: 120 }}>
+        <button className="btn primary lg" onClick={() => void estimate()} disabled={loading || (!text.trim() && !image)} style={{ minWidth: 120 }}>
           {loading ? <span className="spinner" /> : 'Estimate'}
         </button>
       </div>
@@ -153,34 +173,45 @@ export function AddPanel({ date, docked, onGoSettings }: { date: string; docked?
   const results = (
     <>
       {showMatch && match && (
-        <div className="notice info match">
-          <span className="grow">
-            Use saved: <b>{match.item.name}</b>?{' '}
-            <span className="muted small tnum">
-              {fmtN(match.item.nutrients.calories)} kcal · {fmtN(match.item.nutrients.protein_g)} g P · no API call
-            </span>
-          </span>
-          <div className="row">
-            <button className="btn sm ghost" onClick={() => setDismissedMatch(match.item.id!)}>No</button>
-            <button className="btn sm primary" onClick={() => useSaved(match.item)}>Use</button>
+        <div className="match">
+          <div className="grow">
+            <div className="small">
+              Use saved <span style={{ fontWeight: 500 }}>{match.item.name}</span>
+            </div>
+            <div className="mono dim">
+              {fmtN(match.item.nutrients.calories)} kcal · P {fmtN(match.item.nutrients.protein_g)} g · no API call
+            </div>
           </div>
+          <button className="btn sm ghost" onClick={() => setDismissedMatch(match.item.id!)}>
+            Not this
+          </button>
+          <button className="btn sm primary" onClick={() => useSaved(match.item)}>
+            Use
+          </button>
         </div>
       )}
 
       {error && (
-        <div className="notice error stack tight">
-          <span>{error.message}</span>
-          {error.kind === 'no_key' || error.kind === 'auth' ? (
-            <button className="btn sm" onClick={onGoSettings} style={{ alignSelf: 'flex-start' }}>Open settings</button>
-          ) : (
-            <button className="btn sm" onClick={() => void estimate()} style={{ alignSelf: 'flex-start' }}>Try again</button>
-          )}
+        <div className="notice error">
+          <CircleAlert {...IC} />
+          <div className="grow stack" style={{ gap: 8 }}>
+            <span>{error.message}</span>
+            {error.kind === 'no_key' || error.kind === 'auth' ? (
+              <button className="btn sm" onClick={onGoSettings} style={{ alignSelf: 'flex-start' }}>
+                Open settings
+              </button>
+            ) : (
+              <button className="btn sm" onClick={() => void estimate()} style={{ alignSelf: 'flex-start' }}>
+                Try again
+              </button>
+            )}
+          </div>
         </div>
       )}
 
       {question && !draft && (
         <div className="card stack">
-          <span className="muted small">Claude asks</span>
+          <span className="section-label">Claude asks</span>
           <p>{question}</p>
           <div className="row">
             <input
@@ -205,21 +236,21 @@ export function AddPanel({ date, docked, onGoSettings }: { date: string; docked?
       )}
 
       {!draft && !question && !loading && (
-        <div className="stack tight">
+        <div className="stack" style={{ gap: 8 }}>
           {quick.length > 0 && (
             <>
-              <span className="muted xs">Quick re-log</span>
+              <span className="section-label">Quick re-log</span>
               <div className="chips">
                 {quick.map((s) => (
                   <button key={s.id} className="chip" onClick={() => useSaved(s)}>
-                    {s.favorite ? '★ ' : ''}
+                    {s.favorite ? <Pin size={14} strokeWidth={1.5} /> : null}
                     {s.name}
                   </button>
                 ))}
               </div>
             </>
           )}
-          <div className="chips" style={{ marginTop: 4 }}>
+          <div className="chips" style={{ marginTop: quick.length ? 4 : 0 }}>
             {[250, 500].map((ml) => (
               <button
                 key={ml}
@@ -229,7 +260,8 @@ export function AddPanel({ date, docked, onGoSettings }: { date: string; docked?
                   toast({ text: `+${ml} ml water`, action: { label: 'Undo', run: () => void db.entries.delete(id) } });
                 }}
               >
-                + Water {ml} ml
+                <Droplet size={14} strokeWidth={1.5} />
+                {ml} ml water
               </button>
             ))}
           </div>

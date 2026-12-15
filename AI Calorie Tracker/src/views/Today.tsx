@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { MEALS, MEAL_LABEL, type Entry } from '../lib/db';
 import { useEntries, useTargets } from '../lib/hooks';
 import { sumNutrients, fmtN } from '../lib/nutrients';
 import { addDays, prettyDate, todayISO } from '../lib/dates';
 import { draftFromEntry, type Draft } from '../lib/actions';
-import { Bar, Metric, Ring, Sheet } from '../components/ui';
+import { Bar, Dial, Metric, Sheet } from '../components/ui';
 import { ReviewCard } from '../components/ReviewCard';
 
 export function DateSwitcher({ date, setDate }: { date: string; setDate: (d: string) => void }) {
@@ -12,18 +13,20 @@ export function DateSwitcher({ date, setDate }: { date: string; setDate: (d: str
   const isToday = date === todayISO();
   return (
     <div className="date-switch">
-      <button className="icon-btn" onClick={() => setDate(addDays(date, -1))} aria-label="Previous day">‹</button>
-      <button
-        className="btn ghost label"
-        style={{ color: 'var(--text)', fontSize: 17, fontWeight: 600, padding: '0 6px', position: 'relative' }}
-        onClick={() => ref.current?.showPicker?.()}
-      >
-        {prettyDate(date)}
-        <input ref={ref} type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+      <button className="icon-btn" onClick={() => setDate(addDays(date, -1))} aria-label="Previous day">
+        <ChevronLeft size={18} strokeWidth={1.5} />
       </button>
-      <button className="icon-btn" onClick={() => setDate(addDays(date, 1))} aria-label="Next day">›</button>
+      <button className="label" onClick={() => ref.current?.showPicker?.()} aria-label="Pick a date">
+        {prettyDate(date)}
+        <input ref={ref} type="date" value={date} tabIndex={-1} onChange={(e) => e.target.value && setDate(e.target.value)} />
+      </button>
+      <button className="icon-btn" onClick={() => setDate(addDays(date, 1))} aria-label="Next day">
+        <ChevronRight size={18} strokeWidth={1.5} />
+      </button>
       {!isToday && (
-        <button className="btn sm ghost" onClick={() => setDate(todayISO())}>Today</button>
+        <button className="btn sm ghost" onClick={() => setDate(todayISO())}>
+          Back to today
+        </button>
       )}
     </div>
   );
@@ -35,48 +38,63 @@ export function Summary({ date }: { date: string }) {
   const t = math.final;
   const n = sumNutrients(entries.map((e) => e.nutrients));
   const proteinLeft = t.protein_g - n.protein_g;
-  const kcalOver = n.calories > t.calories;
+  const kcalLeft = t.calories - n.calories;
+  const perMeal = MEALS.map((m) => ({
+    meal: m,
+    g: entries.filter((e) => e.meal === m).reduce((a, e) => a + e.nutrients.protein_g, 0),
+  })).filter((x) => x.g > 0);
 
   return (
-    <div className="stack">
-      <div className="card hero">
-        <div className="ring-wrap">
-          <Ring value={n.protein_g} target={t.protein_g} />
-          <div className="ring-center">
-            <span className="big tnum">{fmtN(n.protein_g)}</span>
-            <span className="of tnum">/ {fmtN(t.protein_g)} g</span>
+    <>
+      <div className="card dial-card">
+        <div className="dial">
+          <Dial value={n.protein_g} target={t.protein_g} />
+          <div className="dial-center">
+            <span className="big">{fmtN(n.protein_g)}</span>
+            <span className="of">of {fmtN(t.protein_g)} g</span>
           </div>
         </div>
-        <div className="hero-side">
-          <span className="hero-label">Protein</span>
-          <span className="hero-remaining tnum">
+        <div className="dial-side">
+          <span className="label">Protein</span>
+          <span className="remaining">
             {proteinLeft > 0 ? (
               <>
-                {fmtN(proteinLeft)} g <span className="muted" style={{ fontSize: 15, fontWeight: 400 }}>to go</span>
+                {fmtN(proteinLeft)} g <span>to go</span>
               </>
             ) : (
-              <>Target hit <span className="muted" style={{ fontSize: 15, fontWeight: 400 }}>+{fmtN(-proteinLeft)} g</span></>
+              <>
+                Target hit <span>+{fmtN(-proteinLeft)} g</span>
+              </>
             )}
           </span>
-          <span className="muted small tnum">{t.protein_g > 0 ? Math.round((n.protein_g / t.protein_g) * 100) : 0}% of target</span>
+          {perMeal.length > 0 && (
+            <div className="meals">
+              {perMeal.map((x) => (
+                <div key={x.meal}>
+                  {MEAL_LABEL[x.meal]}
+                  <b>{fmtN(x.g)} g</b>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
-      <div className="card stack">
-        <div className="metric">
-          <div className="top">
+      <div className="card stack loose">
+        <div className="energy">
+          <div className="head">
             <span className="muted small">Calories</span>
-            <span className="tnum">
-              <span className={`val ${kcalOver ? 'red' : ''}`} style={{ fontSize: 18 }}>{fmtN(n.calories)}</span>
-              <span className="dim small"> / {fmtN(t.calories)} kcal</span>
+            <span className={`mono ${kcalLeft < 0 ? 'red' : 'dim'}`}>
+              {kcalLeft < 0 ? `${fmtN(-kcalLeft)} kcal over` : `${fmtN(kcalLeft)} kcal left`}
             </span>
           </div>
-          <Bar value={n.calories} target={t.calories} over={kcalOver} />
-          <span className={`sub tnum ${kcalOver ? 'red' : ''}`}>
-            {kcalOver ? `${fmtN(n.calories - t.calories)} kcal over target` : `${fmtN(t.calories - n.calories)} kcal remaining`}
+          <span className={`fig ${kcalLeft < 0 ? 'red' : ''}`}>
+            {fmtN(n.calories)}
+            <small>/ {fmtN(t.calories)} kcal</small>
           </span>
+          <Bar value={n.calories} target={t.calories} tone="hi" warnOver />
         </div>
-        <div className="field-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16 }}>
+        <div className="macro-pair">
           <Metric label="Carbs" value={n.carbs_g} target={t.carbs_g} unit="g" />
           <Metric label="Fat" value={n.fat_g} target={t.fat_g} unit="g" />
         </div>
@@ -87,7 +105,7 @@ export function Summary({ date }: { date: string }) {
           <Mini k="Sodium" v={n.sodium_mg} t={t.sodium_mg} unit="mg" limit />
         </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -96,10 +114,13 @@ function Mini({ k, v, t, unit, limit, decimals = 0 }: { k: string; v: number; t:
   return (
     <div className="mini">
       <span className="k">{k}</span>
-      <span className={`v tnum ${over ? 'red' : ''}`}>
-        {fmtN(v, decimals)} <small>/ {fmtN(t, decimals)} {unit}</small>
+      <span className={`v ${over ? 'red' : ''}`}>
+        {fmtN(v, decimals)}
+        <small>
+          {limit ? 'limit' : 'of'} {fmtN(t, decimals)} {unit}
+        </small>
       </span>
-      <Bar value={v} target={t} over={!!over} thin />
+      <Bar value={v} target={t} warnOver={limit} thin />
     </div>
   );
 }
@@ -112,9 +133,11 @@ export function DayLog({ date }: { date: string }) {
     <div className="card">
       <div className="card-title">
         <h2>Log</h2>
-        <span className="muted small tnum">{entries.length} {entries.length === 1 ? 'entry' : 'entries'}</span>
+        <span className="mono dim">
+          {entries.length} {entries.length === 1 ? 'entry' : 'entries'}
+        </span>
       </div>
-      {entries.length === 0 && <p className="empty">Nothing logged {date === todayISO() ? 'yet today' : 'on this day'}.</p>}
+      {entries.length === 0 && <p className="empty">Nothing logged {date === todayISO() ? 'yet today' : 'on this day'}</p>}
       {MEALS.map((meal) => {
         const list = entries.filter((e) => e.meal === meal);
         if (!list.length) return null;
@@ -123,8 +146,8 @@ export function DayLog({ date }: { date: string }) {
           <div className="meal-group" key={meal}>
             <div className="meal-head">
               <h3>{MEAL_LABEL[meal]}</h3>
-              <span className="muted xs tnum">
-                {fmtN(tot.calories)} kcal · {fmtN(tot.protein_g)} g P
+              <span className="mono dim">
+                {fmtN(tot.calories)} kcal · {fmtN(tot.protein_g)} g protein
               </span>
             </div>
             {list.map((e) => (
@@ -143,20 +166,22 @@ export function DayLog({ date }: { date: string }) {
 }
 
 function EntryRow({ e, onClick }: { e: Entry; onClick: () => void }) {
+  const n = e.nutrients;
+  const waterOnly = n.water_ml > 0 && n.calories === 0;
   return (
     <div className="entry" onClick={onClick} role="button" tabIndex={0} onKeyDown={(k) => k.key === 'Enter' && onClick()}>
       <div className="grow">
-        <div className="ellipsis">{e.name}</div>
-        <div className="meta tnum ellipsis">
+        <div className="name ellipsis">{e.name}</div>
+        <div className="meta ellipsis">
           {e.time}
           {e.multiplier !== 1 ? ` · ${e.multiplier}×` : ''}
-          {e.nutrients.protein_g > 0 && ` · ${fmtN(e.nutrients.protein_g)} P · ${fmtN(e.nutrients.carbs_g)} C · ${fmtN(e.nutrients.fat_g)} F`}
-          {e.nutrients.water_ml > 0 && e.nutrients.calories === 0 && ` · ${fmtN(e.nutrients.water_ml)} ml`}
+          {n.protein_g > 0 && ` · P ${fmtN(n.protein_g)} · C ${fmtN(n.carbs_g)} · F ${fmtN(n.fat_g)}`}
+          {waterOnly && ` · ${fmtN(n.water_ml)} ml`}
         </div>
       </div>
-      <div className="kcal tnum">
-        <b>{fmtN(e.nutrients.calories)}</b>
-        <span className="dim xs">kcal</span>
+      <div className="kcal">
+        {fmtN(n.calories)}
+        <small>kcal</small>
       </div>
     </div>
   );

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { CATEGORIES, CATEGORY_LABEL, MEALS, MEAL_LABEL, db, type Category, type Meal } from '../lib/db';
 import { draftNutrients, logDraft, saveDraftToLibrary, updateEntryFromDraft, type Draft } from '../lib/actions';
 import { MICRO_KEYS, NUTRIENT_META, fmtN, type NutrientKey } from '../lib/nutrients';
-import { MultiplierPicker, NumInput, useToast } from './ui';
+import { ChevronRight } from 'lucide-react';
+import { ConfidenceMark, MultiplierPicker, NumInput, useToast } from './ui';
 import { mealForTime } from '../lib/dates';
 
 type Mode = 'new' | 'entry' | 'library';
@@ -91,20 +92,18 @@ export function ReviewCard({
           <input className="name" value={draft.name} onChange={(e) => patch({ name: e.target.value })} aria-label="Name" />
           <span className="muted small">{draft.portion_description}</span>
         </div>
-        <span className={`badge ${draft.confidence}`} title="Claude's confidence">
-          {draft.confidence}
-        </span>
+        <ConfidenceMark level={draft.confidence} />
       </div>
 
       {(draft.assumptions || draft.comment) && (
         <div className="stack tight">
-          {draft.comment && <p className="comment">{draft.comment}</p>}
-          {draft.assumptions && <p className="assume">Assumed: {draft.assumptions}</p>}
+          {draft.comment && <p className="note claude">{draft.comment}</p>}
+          {draft.assumptions && <p className="note">Assumed {draft.assumptions.replace(/^assumed\s+/i, '')}</p>}
         </div>
       )}
 
       {!isLibrary && (
-        <div className="spread wrap" style={{ flexWrap: 'wrap' }}>
+        <div className="spread" style={{ flexWrap: 'wrap' }}>
           <span className="muted small">Portion</span>
           <MultiplierPicker value={draft.multiplier} onChange={(m) => patch({ multiplier: m })} />
         </div>
@@ -112,7 +111,7 @@ export function ReviewCard({
 
       <div className="macro-edit">
         {MAIN.map(({ key, label }) => (
-          <label key={key} className={key === 'calories' ? 'kcal' : ''}>
+          <label key={key} className={key === 'protein_g' ? 'lead' : ''}>
             {label}
             <NumInput value={shown[key]} decimals={key === 'calories' ? 0 : 1} onChange={(v) => setVal(key, v)} />
           </label>
@@ -129,7 +128,10 @@ export function ReviewCard({
       </div>
 
       <details>
-        <summary>Micronutrients, caffeine, fluids</summary>
+        <summary>
+          <ChevronRight size={16} strokeWidth={1.5} />
+          Micronutrients, caffeine and fluids
+        </summary>
         <div className="micro-grid" style={{ marginTop: 10 }}>
           {MICRO_KEYS.map((k) => (
             <label key={k}>
@@ -142,15 +144,18 @@ export function ReviewCard({
 
       {draft.items.length > 0 && (
         <details>
-          <summary>Components ({draft.items.length})</summary>
+          <summary>
+            <ChevronRight size={16} strokeWidth={1.5} />
+            {draft.items.length} components
+          </summary>
           <div className="items-list" style={{ marginTop: 6 }}>
             {draft.items.map((it, i) => (
               <div className="it" key={i}>
                 <span className="grow">
-                  {it.name} <span className="dim">· {it.amount}</span>
+                  {it.name} <span className="dim">{it.amount}</span>
                 </span>
-                <span className="tnum muted">
-                  {fmtN(it.calories * draft.multiplier)} kcal · {fmtN(it.protein_g * draft.multiplier)} P
+                <span className="mono muted">
+                  {fmtN(it.calories * draft.multiplier)} kcal · P {fmtN(it.protein_g * draft.multiplier)}
                 </span>
               </div>
             ))}
@@ -200,7 +205,7 @@ export function ReviewCard({
       </div>
 
       {draft.category === 'recipe' && (draft.recipeServings ?? 0) > 1 && (
-        <p className="muted small tnum">
+        <p className="muted small">
           Values are per serving. Whole batch: {fmtN(draft.base.calories * (draft.recipeServings ?? 1))} kcal ·{' '}
           {fmtN(draft.base.protein_g * (draft.recipeServings ?? 1))} g protein.
         </p>
@@ -257,7 +262,7 @@ export function ReviewCard({
           </>
         )}
       </div>
-      {costUsd !== undefined && <p className="dim xs tnum">Estimate cost ≈ ${costUsd < 0.01 ? costUsd.toFixed(4) : costUsd.toFixed(3)}</p>}
+      {costUsd !== undefined && <p className="mono dim">This estimate cost ${costUsd < 0.01 ? costUsd.toFixed(4) : costUsd.toFixed(3)}</p>}
     </div>
   );
 }

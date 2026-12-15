@@ -25,7 +25,7 @@
   <div class="sheet">
     <header>
       <h2>{title}</h2>
-      <button class="btn ghost close" onclick={() => (open = false)} aria-label="Schließen"><Icon name="x" /></button>
+      <button class="btn ghost icon" onclick={() => (open = false)} aria-label="Schließen"><Icon name="x" /></button>
     </header>
     {#if open}{@render children()}{/if}
   </div>
@@ -43,14 +43,14 @@
     margin: auto auto 0;
   }
   dialog::backdrop {
-    background: rgba(0, 0, 0, 0.55);
+    background: rgba(0, 0, 0, 0.6);
   }
   .sheet {
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1px solid var(--line);
     border-bottom: none;
-    border-radius: 20px 20px 0 0;
-    padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+    border-radius: var(--r-panel) var(--r-panel) 0 0;
+    padding: 8px 20px calc(24px + env(safe-area-inset-bottom));
     max-height: 92dvh;
     overflow-y: auto;
   }
@@ -58,20 +58,31 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 12px;
+    height: 48px;
+    margin-bottom: 8px;
   }
-  .close {
-    min-height: 36px;
-    width: 36px;
-    padding: 0;
+  h2 {
+    font-size: 17px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] .sheet {
+      animation: rise 320ms var(--ease) both;
+    }
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+    }
   }
   @media (min-width: 700px) {
     dialog {
       margin: auto;
     }
     .sheet {
-      border-radius: 20px;
-      border-bottom: 1px solid var(--border);
+      border-radius: var(--r-panel);
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 24px;
     }
   }
 </style>

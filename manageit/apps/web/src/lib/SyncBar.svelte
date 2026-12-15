@@ -1,4 +1,4 @@
-<!-- Zeigt, wann zuletzt mit Untis abgeglichen wurde, und erlaubt "Jetzt aktualisieren". -->
+<!-- Wann zuletzt mit Untis abgeglichen wurde, und "Aktualisieren". -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { api, ApiError, errorText } from './api';
@@ -30,7 +30,9 @@
     } catch (err) {
       if (err instanceof ApiError && err.status === 429) {
         const next = (await api.syncStatus()).nextAllowedAt;
-        note = next ? `Untis wird höchstens stündlich gefragt – wieder ab ${new Date(next).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })}.` : err.message;
+        note = next
+          ? `Untis wird höchstens stündlich abgefragt, wieder ab ${new Date(next).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })}`
+          : err.message;
       } else note = errorText(err);
     } finally {
       busy = false;
@@ -40,11 +42,11 @@
 </script>
 
 {#if status}
-  <div class="sync small">
+  <div class="sync">
     {#if !status.configured}
-      <span class="muted">Untis ist nicht verbunden (.env prüfen).</span>
+      <span class="small muted">Untis ist nicht verbunden, prüf die .env</span>
     {:else}
-      <span class="muted">
+      <span class="small secondary row">
         {#if status.lastRun?.status === 'error'}
           <span class="dot err"></span> Letzter Abgleich fehlgeschlagen
         {:else if status.lastSuccessAt}
@@ -53,7 +55,7 @@
           Noch nie abgeglichen
         {/if}
       </span>
-      <button class="btn ghost small" onclick={syncNow} disabled={busy}>
+      <button class="btn ghost" onclick={syncNow} disabled={busy}>
         <span class:spin={busy}><Icon name="sync" size={16} /></span> Aktualisieren
       </button>
     {/if}
@@ -70,24 +72,24 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
   }
   .sync .btn {
-    min-height: 34px;
+    min-height: 32px;
     padding: 0 8px;
-    color: var(--accent);
+    font-size: 13px;
   }
   .dot {
-    display: inline-block;
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
-    margin-right: 4px;
   }
   .dot.ok {
-    background: var(--ok);
+    background: var(--pos);
   }
   .dot.err {
-    background: var(--danger);
+    background: var(--neg);
   }
   .note {
     margin: 4px 0 0;

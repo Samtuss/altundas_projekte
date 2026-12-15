@@ -24,52 +24,46 @@
   }
 </script>
 
-<h1 class="h">Mehr</h1>
+<div class="page-head"><h1>Mehr</h1></div>
 
-<nav class="stack">
+<nav class="card list-card">
   {#each links as l (l.href)}
-    <a class="card link" href={l.href}>
-      <span class="ic"><Icon name={l.icon} /></span>
+    <a class="list-row link" href={l.href}>
+      <span class="ic"><Icon name={l.icon} size={18} /></span>
       <span class="body">
-        <strong>{l.title}</strong>
-        <span class="small muted">{l.text}</span>
+        <span class="title">{l.title}</span>
+        <span class="meta">{l.text}</span>
       </span>
-      <Icon name="right" size={18} />
+      <span class="chev"><Icon name="right" size={16} /></span>
     </a>
   {/each}
 </nav>
 
 {#if auth?.required}
-  <div class="logout"><button class="btn" onclick={logout}><Icon name="logout" size={18} /> Abmelden</button></div>
+  <div class="logout"><button class="btn" onclick={logout}><Icon name="logout" size={16} /> Abmelden</button></div>
 {/if}
 
 <style>
-  .h {
-    margin: 6px 0 16px;
-  }
   .link {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    color: inherit;
+    min-height: 64px;
+    gap: 16px;
+  }
+  .title {
+    font-weight: 500;
   }
   .ic {
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
     background: var(--surface-2);
-    color: var(--accent);
+    color: var(--text-2);
     flex: none;
   }
-  .body {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
-  .link > :global(svg:last-child) {
+  .chev {
     color: var(--muted);
+    display: inline-flex;
   }
   .logout {
     margin-top: 32px;

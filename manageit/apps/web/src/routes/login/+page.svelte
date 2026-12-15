@@ -32,8 +32,11 @@
 
 <main>
   <form class="card stack" onsubmit={submit}>
-    <img src="/icon.svg" alt="" width="64" height="64" />
-    <h1>ManageIT</h1>
+    <img src="/icon.svg" alt="" width="48" height="48" />
+    <div class="intro">
+      <h1>ManageIT</h1>
+      <p class="small secondary">Stundenplan, Prüfungen und dein Lernplan</p>
+    </div>
     <label class="field">
       <span>App-Passwort</span>
       <!-- svelte-ignore a11y_autofocus -->
@@ -54,15 +57,14 @@
   form {
     width: 100%;
     max-width: 360px;
-    align-items: stretch;
-    text-align: center;
-    padding: 28px 22px;
+    gap: 20px;
+    padding: 32px 24px 24px;
+    border-radius: var(--r-panel);
   }
   img {
-    margin: 0 auto;
-    border-radius: 16px;
+    border-radius: 12px;
   }
-  .field {
-    text-align: left;
+  .intro p {
+    margin: 4px 0 0;
   }
 </style>

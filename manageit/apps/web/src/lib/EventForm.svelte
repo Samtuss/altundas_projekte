@@ -75,8 +75,8 @@
 
 <form class="stack" onsubmit={submit}>
   {#if fromUntis}
-    <p class="small muted untis-note">
-      Dieser Termin kommt aus Untis. Titel, Datum und Fach werden beim Sync aktualisiert, deshalb kannst du hier nur Lerntage und „erledigt“ ändern.
+    <p class="note-box">
+      Dieser Termin kommt aus Untis. Titel, Datum und Fach aktualisiert der Sync, hier änderst du nur Lerntage und „erledigt“.
     </p>
   {/if}
 
@@ -127,7 +127,7 @@
     <input class="input" type="number" min="0" max="60" inputmode="numeric" bind:value={form.studyDays} placeholder="automatisch" />
   </label>
 
-  <label class="row check">
+  <label class="check">
     <input type="checkbox" bind:checked={form.done} />
     <span>Erledigt</span>
   </label>
@@ -150,46 +150,27 @@
     margin: 0;
   }
   fieldset:disabled {
-    opacity: 0.6;
+    opacity: 0.5;
   }
   .types {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-  }
-  .types .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
+    gap: 8px;
   }
   .two {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  .check {
-    min-height: 40px;
-  }
-  .check input {
-    width: 20px;
-    height: 20px;
-    accent-color: var(--accent);
+    gap: 12px;
   }
   .actions {
     display: flex;
-    gap: 10px;
+    gap: 12px;
+    margin-top: 8px;
   }
   .spacer {
     flex: 1;
   }
   .err {
-    color: var(--danger);
-  }
-  .untis-note {
-    margin: 0;
-    padding: 10px 12px;
-    border-radius: var(--radius-sm);
-    background: var(--surface-2);
+    color: var(--neg);
   }
 </style>

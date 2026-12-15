@@ -5,10 +5,10 @@
   type Name =
     | 'home' | 'calendar' | 'list' | 'book' | 'plus' | 'sync' | 'sun' | 'moon' | 'auto' | 'check' | 'x' | 'left' | 'right'
     | 'logout' | 'untis' | 'edit' | 'grade' | 'more' | 'absence' | 'bell' | 'link' | 'trash';
-  let { name, size = 22 }: { name: Name; size?: number } = $props();
+  let { name, size = 18 }: { name: Name; size?: number } = $props();
 </script>
 
-<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   {#if name === 'home'}
     <path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /><path d="M10 21v-6h4v6" />
   {:else if name === 'calendar'}

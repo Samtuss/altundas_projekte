@@ -45,8 +45,8 @@
 
 </script>
 
-<h1 class="h">Fächer</h1>
-<p class="small muted intro">
+<div class="page-head"><h1>Fächer</h1></div>
+<p class="small secondary intro">
   Die Schwierigkeit bestimmt, wie früh du lernen solltest (1 = 60 %, 5 = 140 % der Standard-Lerntage). „Lerntage“ überschreibt das für Tests und Schularbeiten.
 </p>
 
@@ -59,7 +59,7 @@
 </div>
 
 {#if hidden.length}
-  <button class="btn ghost small toggle" onclick={() => (showHidden = !showHidden)}>
+  <button class="btn ghost toggle" onclick={() => (showHidden = !showHidden)}>
     {showHidden ? 'Ausgeblendete verbergen' : `${hidden.length} ausgeblendete Fächer anzeigen`}
   </button>
   {#if showHidden}
@@ -76,14 +76,14 @@
   <section class="card subject" class:is-hidden={s.hidden}>
     <div class="row top">
       <div class="name">
-        <strong>{s.name}</strong>
-        {#if s.longName}<span class="small muted">{s.longName}</span>{/if}
+        <span class="subject-name">{s.name}</span>
+        {#if s.longName}<span class="small secondary">{s.longName}</span>{/if}
       </div>
       {#if savedId === s.id}<span class="saved small"><Icon name="check" size={14} /> gespeichert</span>{/if}
     </div>
 
     <div class="field">
-      <span>Schwierigkeit: <b>{DIFF_LABEL[s.difficulty]}</b></span>
+      <span>Schwierigkeit · <span class="current">{DIFF_LABEL[s.difficulty]}</span></span>
       <div class="seg" role="radiogroup" aria-label="Schwierigkeit {s.name}">
         {#each [1, 2, 3, 4, 5] as d (d)}
           <button class:active={s.difficulty === d} role="radio" aria-checked={s.difficulty === d} onclick={() => save(s, { difficulty: d })}>{d}</button>
@@ -120,7 +120,7 @@
       </label>
     </div>
 
-    <label class="row small hide-toggle">
+    <label class="check small secondary">
       <input type="checkbox" checked={s.hidden} onchange={(e) => save(s, { hidden: e.currentTarget.checked })} />
       Ausblenden (kein Pflichtfach, z. B. Lernwerkstatt)
     </label>
@@ -128,67 +128,46 @@
 {/snippet}
 
 <style>
-  .h {
-    margin-top: 6px;
-  }
   .intro {
-    margin: 6px 0 16px;
+    margin: -12px 0 24px;
+    max-width: 36rem;
   }
   .subject {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 16px;
+    padding: 20px;
   }
   .subject.is-hidden {
-    opacity: 0.7;
+    opacity: 0.6;
   }
   .top {
     justify-content: space-between;
+    align-items: flex-start;
   }
   .name {
     display: flex;
     flex-direction: column;
   }
+  .subject-name {
+    font-weight: 500;
+    font-size: 16px;
+  }
+  .current {
+    color: var(--text);
+  }
   .saved {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    color: var(--ok);
-  }
-  .seg {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    overflow: hidden;
-  }
-  .seg button {
-    min-height: 40px;
-    border: none;
-    background: var(--surface-2);
-    cursor: pointer;
-    font-weight: 600;
-  }
-  .seg button + button {
-    border-left: 1px solid var(--border);
-  }
-  .seg button.active {
-    background: var(--accent);
-    color: var(--accent-contrast);
+    color: var(--pos);
   }
   .two {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  .hide-toggle {
-    color: var(--muted);
-  }
-  .hide-toggle input {
-    accent-color: var(--accent);
+    gap: 12px;
   }
   .toggle {
-    margin: 16px 0 10px;
-    color: var(--accent);
+    margin: 16px 0 12px;
   }
 </style>

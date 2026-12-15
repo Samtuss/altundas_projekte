@@ -18,6 +18,7 @@
     { kind: 'Mitarbeit', weight: 0.5 },
     { kind: 'Sonstiges', weight: 1 },
   ];
+  const STATUS_LABEL = { gut: '', achtung: 'Achtung', kritisch: 'Kritisch' } as const;
 
   let summary = $state<GradeSummary[]>([]);
   let grades = $state<GradeRow[]>([]);
@@ -55,7 +56,7 @@
   async function save(e: SubmitEvent) {
     e.preventDefault();
     if (!form.subjectId || !form.grade) {
-      formError = 'Bitte Fach und Note wählen.';
+      formError = 'Bitte Fach und Note wählen';
       return;
     }
     saving = true;
@@ -83,54 +84,54 @@
   }
 </script>
 
-<div class="head">
+<div class="page-head">
   <h1>Noten</h1>
-  <button class="btn primary" onclick={() => openForm()}><Icon name="plus" size={18} /> Note</button>
+  <button class="btn primary" onclick={() => openForm()}><Icon name="plus" size={16} /> Note</button>
 </div>
 
 {#if error}<p class="error-box">{error}</p>{/if}
 
 {#if critical.length}
-  <div class="card warn-card">
-    <strong>⚠ {critical.length === 1 ? '1 Fach braucht' : `${critical.length} Fächer brauchen`} Aufmerksamkeit</strong>
+  <div class="card alert">
+    <span class="row"><span class="dot"></span>{critical.length === 1 ? '1 Fach braucht Aufmerksamkeit' : `${critical.length} Fächer brauchen Aufmerksamkeit`}</span>
     <ul>
       {#each critical as s (s.subjectId)}
-        <li><b>{s.subject?.name}</b> – {s.reason} (Schnitt {fmtAvg(s.average)})</li>
+        <li><span class="name">{s.subject?.name}</span> · {s.reason}, Schnitt <span class="num">{fmtAvg(s.average)}</span></li>
       {/each}
     </ul>
   </div>
 {/if}
 
 {#if loading}
-  <p class="muted">Lade …</p>
+  <p class="empty">Lade …</p>
 {:else if summary.length === 0}
-  <p class="empty">Noch keine Noten. Mit „+ Note“ trägst du die erste ein – dann siehst du hier deinen Schnitt pro Fach.</p>
+  <p class="empty">Noch keine Noten. Mit „Note“ trägst du die erste ein, dann siehst du hier deinen Schnitt pro Fach.</p>
 {:else}
-  <div class="stack">
+  <div class="card list-card">
     {#each summary as s (s.subjectId)}
-      <section class="card subject status-{s.status}">
-        <button class="row top" onclick={() => (open = open === s.subjectId ? null : s.subjectId)} aria-expanded={open === s.subjectId}>
-          <span class="avg">{fmtAvg(s.average)}</span>
-          <span class="name">
-            <strong>{s.subject?.name}</strong>
-            <span class="small muted">{s.subject?.longName ?? ''} · {s.count} Note{s.count === 1 ? '' : 'n'}</span>
+      <section class="subject status-{s.status}">
+        <button class="head-row" onclick={() => (open = open === s.subjectId ? null : s.subjectId)} aria-expanded={open === s.subjectId}>
+          <span class="avg num">{fmtAvg(s.average)}</span>
+          <span class="body">
+            <span class="title">{s.subject?.name}</span>
+            <span class="meta">{s.subject?.longName ?? ''} · {s.count} {s.count === 1 ? 'Note' : 'Noten'}</span>
           </span>
-          {#if s.status !== 'gut'}<span class="badge {s.status === 'kritisch' ? 'danger' : 'warn'}">{s.status}</span>{/if}
+          {#if s.status !== 'gut'}<span class="status {s.status === 'kritisch' ? 'neg' : 'warn'}">{STATUS_LABEL[s.status]}</span>{/if}
         </button>
         {#if open === s.subjectId}
           <ul class="grades">
             {#each gradesOf(s.subjectId) as g (g.id)}
               <li>
-                <span class="g g{g.grade}">{g.grade}</span>
-                <span class="body small">
+                <span class="g num g{g.grade}">{g.grade}</span>
+                <span class="body">
                   <span>{g.kind ?? 'Note'} · {GRADE_NAME[g.grade]}</span>
-                  <span class="muted">{fmtShort(g.date)} · Gewichtung {g.weight.toLocaleString('de-AT')}</span>
+                  <span class="meta"><span class="num">{fmtShort(g.date)}</span> · Gewichtung <span class="num">{g.weight.toLocaleString('de-AT')}</span></span>
                 </span>
-                <button class="btn ghost icon" onclick={() => remove(g)} aria-label="Note löschen"><Icon name="trash" size={18} /></button>
+                <button class="btn ghost icon" onclick={() => remove(g)} aria-label="Note löschen"><Icon name="trash" size={16} /></button>
               </li>
             {/each}
           </ul>
-          <button class="btn ghost small add" onclick={() => openForm(s.subjectId)}><Icon name="plus" size={16} /> Note in {s.subject?.name}</button>
+          <button class="btn ghost add" onclick={() => openForm(s.subjectId)}><Icon name="plus" size={16} /> Note in {s.subject?.name}</button>
         {/if}
       </section>
     {/each}
@@ -142,7 +143,7 @@
     <label class="field">
       <span>Fach</span>
       <select class="input" bind:value={form.subjectId} required>
-        <option value="">– wählen –</option>
+        <option value="">Fach wählen</option>
         {#each subjects.filter((s) => !s.hidden) as s (s.id)}
           <option value={String(s.id)}>{s.name}{s.longName ? ` – ${s.longName}` : ''}</option>
         {/each}
@@ -150,10 +151,10 @@
     </label>
 
     <div class="field">
-      <span>Note{form.grade ? `: ${GRADE_NAME[form.grade]}` : ''}</span>
+      <span>Note{form.grade ? ` · ${GRADE_NAME[form.grade]}` : ''}</span>
       <div class="seg" role="radiogroup" aria-label="Note">
         {#each [1, 2, 3, 4, 5] as n (n)}
-          <button type="button" class="g{n}" class:active={form.grade === n} role="radio" aria-checked={form.grade === n} onclick={() => (form.grade = n)}>{n}</button>
+          <button type="button" class:active={form.grade === n} role="radio" aria-checked={form.grade === n} onclick={() => (form.grade = n)}>{n}</button>
         {/each}
       </div>
     </div>
@@ -184,128 +185,99 @@
 </Sheet>
 
 <style>
-  .head {
+  .alert {
+    margin-bottom: 24px;
+    font-size: 14px;
+  }
+  .alert .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--neg);
+  }
+  .alert ul {
+    margin: 8px 0 0;
+    padding-left: 16px;
+    color: var(--text-2);
+    font-size: 13px;
+  }
+  .alert .name {
+    color: var(--text);
+  }
+  .subject + .subject {
+    border-top: 1px solid var(--line);
+  }
+  .head-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    margin: 6px 0 14px;
-  }
-  .warn-card {
-    border-color: var(--warn);
-    background: var(--vertretung-bg);
-    margin-bottom: 14px;
-  }
-  .warn-card ul {
-    margin: 6px 0 0;
-    padding-left: 18px;
-  }
-  .subject {
-    padding: 10px 12px;
-    border-left: 4px solid var(--ok);
-  }
-  .subject.status-achtung {
-    border-left-color: var(--warn);
-  }
-  .subject.status-kritisch {
-    border-left-color: var(--danger);
-  }
-  .top {
+    gap: 16px;
     width: 100%;
-    padding: 4px 0;
+    min-height: 64px;
+    padding: 8px 0;
     border: none;
     background: none;
     text-align: left;
     cursor: pointer;
-    gap: 14px;
   }
   .avg {
-    font-size: 1.5rem;
-    font-weight: 750;
-    font-variant-numeric: tabular-nums;
-    min-width: 62px;
+    font-size: 24px;
+    line-height: 1;
+    font-weight: 500;
+    width: 64px;
+    flex: none;
+    color: var(--text);
   }
   .status-achtung .avg {
     color: var(--warn);
   }
   .status-kritisch .avg {
-    color: var(--danger);
-  }
-  .name {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-  .grades {
-    list-style: none;
-    margin: 8px 0 0;
-    padding: 0;
-    border-top: 1px solid var(--border);
-  }
-  .grades li {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 0;
-  }
-  .grades li + li {
-    border-top: 1px solid var(--border);
-  }
-  .g {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 9px;
-    font-weight: 750;
-    background: var(--surface-2);
-  }
-  .g1,
-  .g2 {
-    color: var(--ok);
-  }
-  .g4 {
-    color: var(--warn);
-  }
-  .g5 {
-    color: var(--danger);
+    color: var(--neg);
   }
   .body {
     flex: 1;
     display: flex;
     flex-direction: column;
+    min-width: 0;
   }
-  .icon {
-    min-height: 36px;
-    width: 36px;
+  .title {
+    font-weight: 500;
+  }
+  .meta {
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .grades {
+    list-style: none;
+    margin: 0 0 0 80px;
     padding: 0;
-    color: var(--muted);
+  }
+  .grades li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .g {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    font-size: 14px;
+    flex: none;
+  }
+  .g4 {
+    color: var(--warn);
+  }
+  .g5 {
+    color: var(--neg);
   }
   .add {
-    margin-top: 4px;
-    color: var(--accent);
-  }
-  .seg {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    overflow: hidden;
-  }
-  .seg button {
-    min-height: 44px;
-    border: none;
-    background: var(--surface-2);
-    cursor: pointer;
-    font-weight: 700;
-    font-size: 1.05rem;
-  }
-  .seg button + button {
-    border-left: 1px solid var(--border);
-  }
-  .seg button.active {
-    background: var(--accent);
-    color: var(--accent-contrast);
+    margin: 0 0 12px 72px;
   }
   .chips.wrap {
     flex-wrap: wrap;
@@ -313,6 +285,14 @@
   .two {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: 12px;
+  }
+  @media (max-width: 420px) {
+    .grades {
+      margin-left: 0;
+    }
+    .add {
+      margin-left: -8px;
+    }
   }
 </style>

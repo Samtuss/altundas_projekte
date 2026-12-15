@@ -70,59 +70,59 @@
   const RATING_LABEL = { gut: 'gut geeignet', mittel: 'geht so', schlecht: 'ungünstig', ausgeschlossen: 'nie' } as const;
 </script>
 
-<div class="head">
+<div class="page-head">
   <h1>Fehlstunden</h1>
-  <button class="btn primary" onclick={() => ((formOpen = true), (formError = ''))}><Icon name="plus" size={18} /> Fehltag</button>
+  <button class="btn primary" onclick={() => ((formOpen = true), (formError = ''))}><Icon name="plus" size={16} /> Fehltag</button>
 </div>
 
 {#if error}<p class="error-box">{error}</p>{/if}
 
 {#if summary}
-  <div class="totals">
-    <div class="card total"><span class="num">{summary.totalHours}</span><span class="small muted">Fehlstunden gesamt</span></div>
-    <div class="card total"><span class="num" class:bad={summary.unexcusedHours > 0}>{summary.unexcusedHours}</span><span class="small muted">davon unentschuldigt</span></div>
+  <div class="card totals">
+    <div><span class="figure num">{summary.totalHours}</span><span class="small secondary">Fehlstunden gesamt</span></div>
+    <div><span class="figure num" class:bad={summary.unexcusedHours > 0}>{summary.unexcusedHours}</span><span class="small secondary">davon unentschuldigt</span></div>
   </div>
 
   <div class="section-title"><h2>Pro Fach</h2></div>
   {#if withLimit.length === 0}
-    <p class="empty">Noch keine Fehlstunden und keine Limits eingetragen. Limits setzt du unter <a href="/faecher">Fächer</a>.</p>
+    <p class="empty">Noch keine Fehlstunden und keine Limits. Limits trägst du unter <a class="link" href="/faecher">Fächer</a> ein.</p>
   {:else}
-    <div class="card flush">
+    <div class="card list-card">
       {#each withLimit as s (s.subjectId)}
         <div class="limit-row status-{s.status}">
           <div class="row between">
-            <strong>{s.subject.name}</strong>
-            <span class="small">
-              {s.hours}{s.limit != null ? ` / ${s.limit}` : ''} Std.
-              {#if s.status === 'limit'}<span class="badge danger">Limit erreicht</span>
-              {:else if s.status === 'achtung'}<span class="badge warn">noch {s.remaining}</span>{/if}
+            <span class="name">{s.subject.name}</span>
+            <span class="row">
+              {#if s.status === 'limit'}<span class="status neg">Limit erreicht</span>
+              {:else if s.status === 'achtung'}<span class="status warn">noch {s.remaining}</span>{/if}
+              <span class="num">{s.hours}{s.limit != null ? ` / ${s.limit}` : ''} h</span>
             </span>
           </div>
           {#if s.limit != null}
-            <div class="bar"><div style="width: {Math.min(100, s.percent ?? 0)}%"></div></div>
+            <div class="bar"><div style="transform: scaleX({Math.min(100, s.percent ?? 0) / 100})"></div></div>
           {:else}
             <span class="small muted">kein Limit eingetragen</span>
           {/if}
         </div>
       {/each}
     </div>
-    {#if noLimitCount}<p class="small muted hint">{noLimitCount} Fächer ohne Limit – trag es unter <a href="/faecher">Fächer</a> ein, dann warnt dich die App rechtzeitig.</p>{/if}
+    {#if noLimitCount}<p class="small muted hint">{noLimitCount} Fächer ohne Limit. Trag es unter <a class="link" href="/faecher">Fächer</a> ein, dann warnt dich die App rechtzeitig.</p>{/if}
   {/if}
 
   {#if absences.length}
-    <button class="btn ghost small toggle" onclick={() => (showList = !showList)}>
+    <button class="btn ghost toggle" onclick={() => (showList = !showList)}>
       {showList ? 'Einträge verbergen' : `Alle ${absences.length} Einträge anzeigen`}
     </button>
     {#if showList}
-      <ul class="card flush list">
+      <ul class="card list-card plain">
         {#each absences as a (a.id)}
-          <li>
+          <li class="list-row">
             <span class="body">
-              <strong>{a.subject?.name ?? '–'}</strong>
-              <span class="small muted">{fmtShort(a.date)} · {a.hours} Std.</span>
+              <span class="title">{a.subject?.name ?? '–'}</span>
+              <span class="meta"><span class="num">{fmtShort(a.date)}</span> · {a.hours} h</span>
             </span>
-            <button class="chip small" class:active={a.excused} onclick={() => toggleExcused(a)}>{a.excused ? 'entschuldigt' : 'offen'}</button>
-            <button class="btn ghost icon" onclick={() => remove(a)} aria-label="Eintrag löschen"><Icon name="trash" size={18} /></button>
+            <button class="chip" class:active={a.excused} onclick={() => toggleExcused(a)}>{a.excused ? 'entschuldigt' : 'offen'}</button>
+            <button class="btn ghost icon" onclick={() => remove(a)} aria-label="Eintrag löschen"><Icon name="trash" size={16} /></button>
           </li>
         {/each}
       </ul>
@@ -133,40 +133,43 @@
 <!-- Abwesenheits-Planer -->
 {#if planner}
   <div class="section-title"><h2>Abwesenheits-Planer</h2></div>
-  <p class="small muted intro">
-    Falls du einen Tag fehlen musst (Arzttermin, Führerschein …): So „teuer“ wäre jeder Schultag der nächsten {planner.horizonDays} Tage –
-    bewertet nach Schwierigkeit der Fächer, Nähe zu Prüfungen und deinen Fehlstunden. Tage, die ein Fach über sein Limit bringen würden, schlägt die App nie vor.
+  <p class="small secondary intro">
+    Falls du einen Tag fehlen musst, etwa für einen Arzttermin: So teuer wäre jeder Schultag der nächsten {planner.horizonDays} Tage,
+    bewertet nach Schwierigkeit, Nähe zu Prüfungen und deinen Fehlstunden. Tage, die ein Fach über sein Limit bringen, schlägt die App nie vor.
   </p>
 
   {#if planner.best.length === 0}
-    <p class="empty">Kein Tag eignet sich gerade – oder es gibt noch keine Stundenplan-Daten.</p>
+    <p class="empty">Kein Tag eignet sich gerade, oder es gibt noch keine Stundenplan-Daten</p>
   {:else}
-    <div class="stack">
+    <div class="card list-card">
       {#each planner.best as d, i (d.date)}
-        <div class="card day rating-{d.rating}">
-          <div class="row between">
-            <strong>{i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉'} {fmtShort(d.date)} <span class="muted small">{relDay(d.date)}</span></strong>
-            <span class="badge">{d.lessons} Std.</span>
-          </div>
-          {#if d.reasons.length}<ul class="reasons small">{#each d.reasons.slice(0, 3) as r (r)}<li>{r}</li>{/each}</ul>{/if}
+        <div class="best">
+          <span class="rank num">{i + 1}</span>
+          <span class="body">
+            <span class="row between">
+              <span class="title"><span class="num">{fmtShort(d.date)}</span> <span class="secondary">{relDay(d.date)}</span></span>
+              <span class="num secondary">{d.lessons} h</span>
+            </span>
+            {#if d.reasons.length}<span class="meta">{d.reasons.slice(0, 2).join(' · ')}</span>{/if}
+          </span>
         </div>
       {/each}
     </div>
   {/if}
 
-  <button class="btn ghost small toggle" onclick={() => (showAllDays = !showAllDays)}>
+  <button class="btn ghost toggle" onclick={() => (showAllDays = !showAllDays)}>
     {showAllDays ? 'Weniger anzeigen' : 'Alle Tage anzeigen'}
   </button>
   {#if showAllDays}
-    <ul class="card flush list">
+    <ul class="card list-card plain">
       {#each planner.days as d (d.date)}
-        <li class="rating-{d.rating}">
+        <li class="list-row rating-{d.rating}">
           <span class="dot"></span>
           <span class="body">
-            <strong>{fmtShort(d.date)}</strong>
-            <span class="small muted">{d.excludedBecause ?? d.reasons[0] ?? `${d.lessons} Stunden`}</span>
+            <span class="title num">{fmtShort(d.date)}</span>
+            <span class="meta">{d.excludedBecause ?? d.reasons[0] ?? `${d.lessons} Stunden`}</span>
           </span>
-          <span class="small rating-label">{RATING_LABEL[d.rating]}</span>
+          <span class="status">{RATING_LABEL[d.rating]}</span>
         </li>
       {/each}
     </ul>
@@ -175,12 +178,12 @@
 
 <Sheet bind:open={formOpen} title="Fehltag eintragen">
   <form class="stack" onsubmit={saveDay}>
-    <p class="small muted">Trägt für jedes Fach dieses Tages die Stunden laut Stundenplan ein (ohne Entfälle).</p>
+    <p class="small secondary">Trägt für jedes Fach dieses Tages die Stunden laut Stundenplan ein, ohne Entfälle</p>
     <label class="field">
       <span>Datum</span>
       <input class="input" type="date" bind:value={dayForm.date} required />
     </label>
-    <label class="row check">
+    <label class="check">
       <input type="checkbox" bind:checked={dayForm.excused} />
       <span>Entschuldigt</span>
     </label>
@@ -190,139 +193,135 @@
 </Sheet>
 
 <style>
-  .head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin: 6px 0 14px;
-  }
   .totals {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: 16px;
+    padding: 20px;
   }
-  .total {
+  .totals > div {
     display: flex;
     flex-direction: column;
+    gap: 8px;
   }
-  .num {
-    font-size: 1.7rem;
-    font-weight: 750;
+  .figure {
+    font-size: 28px;
+    line-height: 1;
+    font-weight: 500;
   }
-  .num.bad {
+  .figure.bad {
     color: var(--warn);
-  }
-  .flush {
-    padding: 4px 12px;
   }
   .between {
     justify-content: space-between;
   }
+  .link {
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 3px;
+  }
   .limit-row {
-    padding: 10px 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
+    padding: 12px 0;
   }
   .limit-row + .limit-row {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--line);
+  }
+  .name {
+    font-weight: 500;
   }
   .bar {
-    height: 6px;
-    border-radius: 3px;
+    height: 4px;
+    border-radius: 2px;
     background: var(--surface-2);
     overflow: hidden;
   }
   .bar div {
     height: 100%;
-    background: var(--ok);
-    border-radius: 3px;
+    background: var(--text-2);
+    transform-origin: left;
   }
   .status-achtung .bar div {
     background: var(--warn);
   }
   .status-limit .bar div {
-    background: var(--danger);
+    background: var(--neg);
   }
   .hint {
-    margin: 8px 2px 0;
+    margin: 8px 0 0;
   }
   .toggle {
-    margin: 10px 0;
-    color: var(--accent);
+    margin: 12px 0;
   }
-  .list {
+  .plain {
     list-style: none;
     margin: 0;
   }
-  .list li {
+  .intro {
+    margin: 0 0 16px;
+    max-width: 36rem;
+  }
+  .best {
     display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 0;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 12px 0;
   }
-  .list li + li {
-    border-top: 1px solid var(--border);
+  .best + .best {
+    border-top: 1px solid var(--line);
   }
-  .body {
+  .best .body {
     flex: 1;
     display: flex;
     flex-direction: column;
+    gap: 4px;
     min-width: 0;
   }
-  .chip.small {
-    padding: 4px 10px;
-    font-size: 0.78rem;
+  .best .title {
+    font-weight: 500;
   }
-  .icon {
-    min-height: 36px;
-    width: 36px;
-    padding: 0;
-    color: var(--muted);
+  .best .meta {
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 20px;
   }
-  .intro {
-    margin: 0 2px 12px;
+  .rank {
+    width: 24px;
+    height: 24px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-size: 12px;
   }
-  .day {
-    border-left: 4px solid var(--ok);
-  }
-  .day.rating-mittel {
-    border-left-color: var(--warn);
-  }
-  .day.rating-schlecht {
-    border-left-color: var(--danger);
-  }
-  .reasons {
-    margin: 6px 0 0;
-    padding-left: 18px;
-    color: var(--muted);
+  .best:first-child .rank {
+    background: var(--accent);
+    color: var(--accent-ink);
   }
   .dot {
-    width: 10px;
-    height: 10px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     flex: none;
-    background: var(--ok);
+    background: var(--pos);
   }
   .rating-mittel .dot {
     background: var(--warn);
   }
   .rating-schlecht .dot {
-    background: var(--danger);
+    background: var(--neg);
   }
   .rating-ausgeschlossen .dot {
-    background: var(--muted);
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--muted);
   }
-  .rating-ausgeschlossen {
-    opacity: 0.7;
-  }
-  .rating-label {
+  .rating-ausgeschlossen .title,
+  .rating-ausgeschlossen .meta {
     color: var(--muted);
-    white-space: nowrap;
-  }
-  .check input {
-    width: 20px;
-    height: 20px;
-    accent-color: var(--accent);
   }
 </style>

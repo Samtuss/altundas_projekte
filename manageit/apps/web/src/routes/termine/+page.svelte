@@ -48,6 +48,7 @@
 
   const shown = $derived(events.filter((e) => (filter === 'alle' || e.type === filter) && (showDone || !e.done)));
   const countFor = (t: EventType) => events.filter((e) => e.type === t && !e.done).length;
+  const label = (e: SchoolEvent) => (e.subject && !e.title.includes(e.subject.name) ? `${e.subject.name} ${e.title}` : e.title);
 
   async function toggleDone(e: SchoolEvent) {
     const done = !e.done;
@@ -75,54 +76,53 @@
   }
 </script>
 
-<div class="head">
+<div class="page-head">
   <h1>Termine</h1>
-  <button class="btn primary" onclick={openNew}><Icon name="plus" size={18} /> Neu</button>
+  <button class="btn primary" onclick={openNew}><Icon name="plus" size={16} /> Neu</button>
 </div>
 
 <div class="chips">
   <button class="chip" class:active={filter === 'alle'} onclick={() => (filter = 'alle')}>Alle</button>
   {#each EVENT_TYPES as t (t)}
-    <button class="chip" class:active={filter === t} onclick={() => (filter = t)}>
-      {TYPE_PLURAL[t]}{countFor(t) ? ` · ${countFor(t)}` : ''}
+    <button class="chip type-{t}" class:active={filter === t} onclick={() => (filter = t)}>
+      <span class="type-dot"></span>{TYPE_PLURAL[t]}{#if countFor(t)}<span class="count">{countFor(t)}</span>{/if}
     </button>
   {/each}
 </div>
-<label class="row small muted done-toggle">
+<label class="check small secondary done-toggle">
   <input type="checkbox" bind:checked={showDone} /> Erledigte anzeigen
 </label>
 
 {#if error}<p class="error-box">{error}</p>{/if}
 
 {#if loading}
-  <p class="muted">Lade …</p>
+  <p class="empty">Lade …</p>
 {:else if shown.length === 0}
-  <p class="empty">Keine Termine{filter !== 'alle' ? ` vom Typ „${TYPE_LABEL[filter]}“` : ''}. Mit „Neu“ legst du einen an.</p>
+  <p class="empty">Keine Termine{filter !== 'alle' ? ` vom Typ ${TYPE_LABEL[filter]}` : ''}. Mit „Neu“ legst du einen an.</p>
 {:else}
-  <ul class="list">
+  <ul class="card list-card list">
     {#each shown as e (e.id)}
       {@const p = planById.get(e.id)}
-      <li id="e{e.id}" class="card item type-{e.type}" class:done={e.done}>
-        <button class="check" class:on={e.done} onclick={() => toggleDone(e)} aria-label={e.done ? 'Als offen markieren' : 'Als erledigt markieren'}>
-          {#if e.done}<Icon name="check" size={16} />{/if}
+      <li id="e{e.id}" class="item type-{e.type}" class:done={e.done}>
+        <button class="check-box" class:on={e.done} onclick={() => toggleDone(e)} aria-label={e.done ? 'Als offen markieren' : 'Als erledigt markieren'}>
+          {#if e.done}<Icon name="check" size={14} />{/if}
         </button>
         <button class="main" onclick={() => openEdit(e)}>
           <span class="row top">
             <span class="type-dot"></span>
-            <strong class="title">{e.title}</strong>
-            {#if e.source === 'untis'}<span class="badge" title="aus Untis"><Icon name="untis" size={12} /> Untis</span>{/if}
+            <span class="title">{label(e)}</span>
+            {#if e.source === 'untis'}<span class="tag">Untis</span>{/if}
           </span>
-          <span class="small muted">
-            {fmtShort(e.date)}{e.startTime ? `, ${e.startTime}` : ''} · {relDay(e.date)} · {TYPE_LABEL[e.type]}{e.subject ? ` · ${e.subject.name}` : ''}
+          <span class="meta">
+            <span class="num">{fmtShort(e.date)}{e.startTime ? `, ${e.startTime}` : ''}</span> · {relDay(e.date)} · {TYPE_LABEL[e.type]}
           </span>
           {#if p && !e.done}
-            <span class="small plan" class:late={p.late}>
-              {#if p.late}⚠ Lernstart war {fmtShort(p.plannedStart)} – jetzt anfangen
+            <span class="plan" class:late={p.late}>
+              {#if p.late}Lernstart war <span class="num">{fmtShort(p.plannedStart)}</span>, jetzt anfangen
               {:else if p.studyDays === 0}Keine Lernzeit eingeplant
-              {:else}Lernen ab {fmtShort(p.start)} · {p.studyDays} {p.studyDays === 1 ? 'Tag' : 'Tage'}{p.movedEarlierBy ? ` (${p.movedEarlierBy} früher wegen Stau)` : ''}{/if}
+              {:else}Lernen ab <span class="num">{fmtShort(p.start)}</span> · {p.studyDays} {p.studyDays === 1 ? 'Tag' : 'Tage'}{p.movedEarlierBy ? `, ${p.movedEarlierBy} früher wegen Stau` : ''}{/if}
             </span>
           {/if}
-          {#if e.description}<span class="small desc">{e.description}</span>{/if}
         </button>
       </li>
     {/each}
@@ -136,60 +136,56 @@
 </Sheet>
 
 <style>
-  .head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin: 6px 0 14px;
-  }
   .done-toggle {
-    margin: 10px 2px 14px;
+    margin: 8px 0 16px;
     width: fit-content;
-  }
-  .done-toggle input {
-    accent-color: var(--accent);
   }
   .list {
     list-style: none;
     margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
   }
   .item {
     display: flex;
     align-items: flex-start;
     gap: 12px;
-    padding: 12px;
-    border-left: 4px solid var(--type);
+    padding: 12px 0;
     scroll-margin: 80px;
   }
-  .item:target {
-    box-shadow: 0 0 0 2px var(--accent);
+  .item + .item {
+    border-top: 1px solid var(--line);
+  }
+  .item:target .title {
+    background: var(--marker);
+    border-radius: 2px;
   }
   .item.done {
-    opacity: 0.55;
+    opacity: 0.5;
   }
   .item.done .title {
     text-decoration: line-through;
   }
-  .check {
+  .check-box {
     flex: none;
     display: grid;
     place-items: center;
-    width: 26px;
-    height: 26px;
+    width: 20px;
+    height: 20px;
     margin-top: 2px;
-    border-radius: 8px;
-    border: 2px solid var(--border);
+    border-radius: 6px;
+    border: 1.5px solid var(--line-strong);
     background: transparent;
     cursor: pointer;
-    color: var(--accent-contrast);
+    color: var(--primary-fg);
+    transition:
+      background-color 150ms var(--ease),
+      border-color 150ms var(--ease);
   }
-  .check.on {
-    background: var(--ok);
-    border-color: var(--ok);
+  .check-box:hover {
+    border-color: var(--text-2);
+  }
+  .check-box.on {
+    background: var(--text);
+    border-color: var(--text);
   }
   .main {
     flex: 1;
@@ -205,27 +201,25 @@
     cursor: pointer;
   }
   .top {
-    gap: 8px;
     max-width: 100%;
   }
   .title {
+    font-weight: 500;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .meta {
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 20px;
+  }
   .plan {
-    color: var(--accent);
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--text-2);
   }
   .plan.late {
-    color: var(--danger);
-  }
-  .desc {
-    color: var(--muted);
-    white-space: pre-line;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    color: var(--neg);
   }
 </style>

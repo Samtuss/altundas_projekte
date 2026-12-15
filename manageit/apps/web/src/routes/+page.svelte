@@ -12,6 +12,7 @@
 
   const today = todayIso();
   const tomorrow = addDays(today, 1);
+  const [weekday, ...rest] = fmtLong(today).split(', ');
 
   let plan = $state<Plan | null>(null);
   let events = $state<SchoolEvent[]>([]);
@@ -39,37 +40,35 @@
   onMount(load);
 
   const changes = (ls: Lesson[] = []) => ls.filter((l) => l.status !== 'normal').length;
+  /** Fach nur voranstellen, wenn es nicht schon im Titel steht (Untis macht das oft) */
+  const label = (subject: string | null | undefined, title: string) => (subject && !title.includes(subject) ? `${subject} ${title}` : title);
 </script>
 
-<h1>{fmtLong(today)}</h1>
+<div class="page-head">
+  <h1>{weekday}, <span class="marker">{rest.join(', ')}</span></h1>
+</div>
 
-{#if error}
-  <p class="error-box">{error}</p>
-{/if}
+{#if error}<p class="error-box">{error}</p>{/if}
 
 {#if loading}
-  <p class="muted">Lade …</p>
+  <p class="empty">Lade …</p>
 {:else if plan}
   <!-- Heute lernen -->
-  <div class="section-title"><h2>📚 Heute lernen</h2></div>
+  <div class="section-title first"><h2>Heute lernen</h2></div>
   {#if plan.studyToday.length === 0}
-    <p class="empty">Heute steht nichts an. Genieß den Tag!</p>
+    <p class="empty">Heute steht nichts zum Lernen an</p>
   {:else}
-    <div class="stack">
-      {#each plan.studyToday as item (item.eventId)}
-        <a class="card study type-{item.type}" href="/termine#e{item.eventId}">
+    <div class="card list-card">
+      {#each plan.studyToday as item, i (item.eventId)}
+        <a class="list-row type-{item.type}" href="/termine#e{item.eventId}">
           <span class="type-dot"></span>
           <span class="body">
-            <span class="row title">
-              <!-- Fach nur voranstellen, wenn es nicht schon im Titel steht (Untis macht das oft) -->
-              <strong>{item.subjectName && !item.title.includes(item.subjectName) ? `${item.subjectName} ` : ''}{item.title}</strong>
-            </span>
-            <span class="small muted">
-              {TYPE_LABEL[item.type]} {relDay(item.date)} · Tag {item.dayNumber}/{item.totalDays} · ca. {hours(item.hoursPerDay)}
-            </span>
+            <span class="title"><span class:marker={i === 0}>{label(item.subjectName, item.title)}</span></span>
+            <span class="meta">{TYPE_LABEL[item.type]} {relDay(item.date)} · Tag {item.dayNumber} von {item.totalDays}</span>
           </span>
-          <span class="flags">
-            {#if item.late}<span class="badge danger">spät dran</span>{:else if item.startsToday}<span class="badge warn">heute starten</span>{/if}
+          <span class="side">
+            <span class="num">{hours(item.hoursPerDay)}</span>
+            {#if item.late}<span class="status neg">spät dran</span>{:else if item.startsToday}<span class="status accent">heute starten</span>{/if}
           </span>
         </a>
       {/each}
@@ -81,102 +80,75 @@
     {#each [today, tomorrow] as day (day)}
       <section>
         <div class="section-title">
-          <h2>{day === today ? 'Heute' : 'Morgen'} <span class="muted small">{fmtShort(day)}</span></h2>
-          {#if changes(lessonsByDay[day])}<span class="badge warn">{changes(lessonsByDay[day])} Änderung(en)</span>{/if}
+          <h2>{day === today ? 'Heute' : 'Morgen'} <span class="num muted">{fmtShort(day)}</span></h2>
+          {#if changes(lessonsByDay[day])}<span class="status">{changes(lessonsByDay[day])} {changes(lessonsByDay[day]) === 1 ? 'Änderung' : 'Änderungen'}</span>{/if}
         </div>
-        <div class="card flush"><LessonList lessons={lessonsByDay[day] ?? []} /></div>
+        <div class="card list-card"><LessonList lessons={lessonsByDay[day] ?? []} /></div>
       </section>
     {/each}
+  </div>
+
+  <!-- Lernlast -->
+  <div class="section-title"><h2>Lernlast</h2></div>
+  <div class="card chart-card">
+    <LoadChart load={plan.load} maxPerDay={plan.settings.maxHoursPerDay} />
   </div>
 
   <!-- Nächste Termine -->
   <div class="section-title">
     <h2>Nächste Termine</h2>
-    <a href="/termine" class="small">alle</a>
+    <a href="/termine">Alle</a>
   </div>
   {#if events.length === 0}
-    <p class="empty">Keine Termine in den nächsten 30 Tagen.</p>
+    <p class="empty">Keine Termine in den nächsten 30 Tagen</p>
   {:else}
-    <div class="card flush">
+    <div class="card list-card">
       {#each events.slice(0, 5) as e (e.id)}
-        <a class="event type-{e.type}" href="/termine#e{e.id}">
+        <a class="list-row type-{e.type}" href="/termine#e{e.id}">
           <span class="type-dot"></span>
           <span class="body">
-            <strong>{e.title}</strong>
-            <span class="small muted">{e.subject?.name ?? ''} · {TYPE_LABEL[e.type]}</span>
+            <span class="title">{label(e.subject?.name, e.title)}</span>
+            <span class="meta">{TYPE_LABEL[e.type]}</span>
           </span>
-          <span class="when small">
-            <span>{fmtShort(e.date)}</span>
-            <span class="muted">{relDay(e.date)}</span>
+          <span class="side">
+            <span class="num">{fmtShort(e.date)}</span>
+            <span class="status">{relDay(e.date)}</span>
           </span>
         </a>
       {/each}
     </div>
   {/if}
-
-  <!-- Lernlast -->
-  <div class="section-title"><h2>Lernlast diese Woche</h2></div>
-  <div class="card">
-    <LoadChart load={plan.load} maxPerDay={plan.settings.maxHoursPerDay} />
-  </div>
 {/if}
 
 <div class="footer"><SyncBar onSynced={load} /></div>
 
 <style>
-  h1 {
-    margin-top: 6px;
+  .section-title.first {
+    margin-top: 0;
   }
-  .study {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: inherit;
-    border-left: 4px solid var(--type);
-  }
-  .study .type-dot {
-    display: none;
-  }
-  .body {
-    flex: 1;
+  .side {
     display: flex;
     flex-direction: column;
-    min-width: 0;
-  }
-  .flags {
+    align-items: flex-end;
+    gap: 4px;
     flex: none;
   }
-  .flush {
-    padding: 6px;
+  .side .num {
+    color: var(--text);
   }
   .days {
     display: grid;
-    gap: 0 16px;
+    gap: 0 24px;
   }
   @media (min-width: 700px) {
     .days {
       grid-template-columns: 1fr 1fr;
     }
   }
-  .event {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px;
-    color: inherit;
-    border-radius: var(--radius-sm);
-  }
-  .event + .event {
-    border-top: 1px solid var(--border);
-    border-radius: 0;
-  }
-  .when {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    white-space: nowrap;
+  .chart-card {
+    padding: 20px;
   }
   .footer {
-    margin-top: 24px;
+    margin-top: 40px;
   }
 </style>

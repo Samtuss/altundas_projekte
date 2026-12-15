@@ -3,6 +3,8 @@
   Handy: Navigation unten (mit dem Daumen erreichbar). Breiter Bildschirm: links.
 -->
 <script lang="ts">
+  import '@fontsource-variable/geist';
+  import '@fontsource-variable/geist-mono';
   import '../app.css';
   import { page } from '$app/state';
   import Icon from '$lib/Icon.svelte';
@@ -38,10 +40,10 @@
 {:else}
   <div class="shell">
     <nav class="nav" aria-label="Hauptnavigation">
-      <div class="brand">ManageIT</div>
+      <a class="brand" href="/">ManageIT</a>
       {#each nav as item (item.href)}
-        <a href={item.href} class:active={isActive(item.href)} aria-current={isActive(item.href) ? 'page' : undefined}>
-          <Icon name={item.icon} />
+        <a href={item.href} class="nav-item" class:active={isActive(item.href)} aria-current={isActive(item.href) ? 'page' : undefined}>
+          <Icon name={item.icon} size={20} />
           <span>{item.label}</span>
         </a>
       {/each}
@@ -49,12 +51,14 @@
 
     <main>
       <header class="top">
-        <div class="brand-mobile">ManageIT</div>
-        <button class="btn ghost icon-btn" onclick={cycleTheme} title={themeLabel} aria-label={themeLabel}>
-          <Icon name={themeIcon} />
+        <a class="brand-mobile" href="/">ManageIT</a>
+        <button class="btn ghost icon" onclick={cycleTheme} title={themeLabel} aria-label={themeLabel}>
+          <Icon name={themeIcon} size={18} />
         </button>
       </header>
-      {@render children()}
+      <div class="enter">
+        {@render children()}
+      </div>
     </main>
   </div>
 {/if}
@@ -66,24 +70,20 @@
   main {
     max-width: 760px;
     margin: 0 auto;
-    padding: 0 16px calc(var(--nav-h) + 24px + env(safe-area-inset-bottom));
+    padding: 0 16px calc(var(--nav-h) + 32px + env(safe-area-inset-bottom));
   }
   .top {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: calc(10px + env(safe-area-inset-top)) 0 4px;
+    height: 56px;
+    padding-top: env(safe-area-inset-top);
   }
-  .brand-mobile {
-    font-weight: 750;
+  .brand-mobile,
+  .brand {
+    font-weight: 600;
+    font-size: 16px;
     letter-spacing: -0.01em;
-    color: var(--accent);
-  }
-  .icon-btn {
-    min-height: 40px;
-    width: 40px;
-    padding: 0;
-    color: var(--muted);
   }
 
   /* Navigation unten (Handy) */
@@ -96,27 +96,34 @@
     display: flex;
     justify-content: space-around;
     height: calc(var(--nav-h) + env(safe-area-inset-bottom));
-    padding-bottom: env(safe-area-inset-bottom);
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    padding: 0 4px env(safe-area-inset-bottom);
+    background: color-mix(in srgb, var(--deep) 92%, transparent);
     backdrop-filter: blur(12px);
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--line);
   }
   .nav .brand {
     display: none;
   }
-  .nav a {
+  .nav-item {
     flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 4px;
     color: var(--muted);
-    font-size: 0.72rem;
-    font-weight: 550;
+    font-size: 11px;
+    line-height: 16px;
+    transition: color 150ms var(--ease);
   }
-  .nav a.active {
-    color: var(--accent);
+  .nav-item:hover {
+    color: var(--text-2);
+  }
+  .nav-item.active {
+    color: var(--text);
+  }
+  .nav-item.active :global(svg) {
+    color: var(--accent-text);
   }
 
   /* Breiter Bildschirm: Navigation links */
@@ -124,37 +131,46 @@
     .nav {
       top: 0;
       right: auto;
-      width: 220px;
+      width: 240px;
       height: auto;
       flex-direction: column;
       justify-content: flex-start;
-      gap: 4px;
-      padding: 20px 12px;
+      gap: 2px;
+      padding: 16px 12px;
       border-top: none;
-      border-right: 1px solid var(--border);
+      border-right: 1px solid var(--line);
+      background: var(--deep);
+      backdrop-filter: none;
     }
     .nav .brand {
       display: block;
-      font-weight: 750;
-      font-size: 1.2rem;
-      color: var(--accent);
-      padding: 0 12px 16px;
+      padding: 8px 12px 24px;
     }
-    .nav a {
+    .nav-item {
       flex: none;
       flex-direction: row;
       justify-content: flex-start;
       gap: 12px;
-      padding: 10px 12px;
-      border-radius: var(--radius-sm);
-      font-size: 0.95rem;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      color: var(--text-2);
+      transition:
+        background-color 150ms var(--ease),
+        color 150ms var(--ease);
     }
-    .nav a.active {
+    .nav-item:hover {
+      background: var(--surface);
+      color: var(--text);
+    }
+    .nav-item.active {
       background: var(--surface-2);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
     main {
-      margin-left: max(220px, calc((100vw - 760px) / 2));
-      padding-bottom: 40px;
+      margin-left: max(240px, calc((100vw - 760px) / 2));
+      padding: 0 32px 48px;
     }
     .brand-mobile {
       visibility: hidden;

@@ -286,6 +286,17 @@ Technik: Der Server erzeugt beim ersten Start ein VAPID-Schlüsselpaar und speic
 | *fehlende Berechtigung* | Deine Schule gibt diese Daten (oft Prüfungen) für Schüler nicht frei |
 | *Session abgelaufen* | wird automatisch mit einem neuen Login behoben. Nur wenn das scheitert, kommt die Meldung. |
 
+## Design
+
+Die Richtung ist ein kariertes Schulheft mit Textmarker. Alle Farben, Abstände und Radien stehen als Variablen in [app.css](apps/web/src/app.css).
+
+- **Flächen** sind neutrales Graphit (dunkel) bzw. fast Weiß (hell). Die Farbe gehört dem Inhalt.
+- **Ein Akzent:** Textmarker-Gelb, sparsam eingesetzt. Ein Textmarker-Strich (`.marker`) zeigt nur „heute“ und das Dringendste.
+- **Bedeutungsfarben** nur, wo sie etwas sagen: Entfall rot, Vertretung blau, Änderung lila. Termin-Typen erkennst du an kleinen Farbpunkten.
+- **Schrift:** Geist für die Oberfläche, Geist Mono für Uhrzeiten, Daten und Zahlen. Beide liegen lokal (`@fontsource-variable`), also offline nutzbar und ohne Google-Fonts-Anfrage.
+- **Abstände** auf dem 4px-Raster. Radien: Steuerelemente 10, Karten 14, Sheets 20.
+- **Karopapier** (`.graph-paper`) gibt es nur unter dem Lernlast-Diagramm und dem Stundenplan.
+
 ## Technik
 - **Untis:** inoffizielles npm-Paket [`webuntis`](https://www.npmjs.com/package/webuntis). Es läuft nur im Backend, nie im Browser.
 - **Server:** [Fastify](https://fastify.dev). Eingaben prüft [zod](https://zod.dev).

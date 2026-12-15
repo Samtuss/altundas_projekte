@@ -56,7 +56,7 @@
         (await reg.pushManager.getSubscription()) ??
         (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(status!.publicKey) }));
       await api.pushSubscribe(sub.toJSON());
-      message = 'Aktiviert! Probier „Test senden“.';
+      message = 'Aktiviert. Tipp auf „Test senden“, um es auszuprobieren';
     } catch (err) {
       error = errorText(err);
     } finally {
@@ -74,7 +74,7 @@
         await api.pushUnsubscribe(sub.endpoint);
         await sub.unsubscribe();
       }
-      message = 'Für dieses Gerät deaktiviert.';
+      message = 'Für dieses Gerät ausgeschaltet';
     } catch (err) {
       error = errorText(err);
     } finally {
@@ -88,7 +88,7 @@
     error = '';
     try {
       const r = await api.pushTest();
-      message = r.sent ? `Gesendet an ${r.sent} Gerät(e).` : 'Kein Gerät angemeldet.';
+      message = r.sent ? `Gesendet an ${r.sent} Gerät(e)` : 'Kein Gerät angemeldet';
     } catch (err) {
       error = errorText(err);
     } finally {
@@ -97,14 +97,14 @@
   }
 </script>
 
-<h1 class="h">Benachrichtigungen</h1>
-<p class="small muted intro">
-  Jeden Abend ab <b>{status?.notifyTime ?? '19:00'}</b> eine Zusammenfassung: Prüfungen und fällige HÜs morgen, wie viele Stunden, was entfällt
-  oder vertreten wird, und womit du lernen solltest. Ist morgen nichts los, kommt nichts.
+<div class="page-head"><h1>Benachrichtigungen</h1></div>
+<p class="small secondary intro">
+  Jeden Abend ab <span class="num">{status?.notifyTime ?? '19:00'}</span> eine Zusammenfassung: Prüfungen und fällige HÜs morgen, wie viele Stunden, was entfällt
+  oder vertreten wird, und womit du lernen solltest. Ist morgen nichts los, kommt nichts
 </p>
 
 {#if error}<p class="error-box">{error}</p>{/if}
-{#if message}<p class="card small ok">{message}</p>{/if}
+{#if message}<p class="note-box msg">{message}</p>{/if}
 
 {#if !supported}
   <div class="card small">
@@ -115,17 +115,17 @@
   <div class="card stack">
     <div class="row between">
       <span>
-        <strong>Dieses Gerät</strong><br />
-        <span class="small muted">
+        <span class="device">Dieses Gerät</span>
+        <span class="small secondary">
           {#if permission === 'denied'}Im Browser blockiert – in den Website-Einstellungen erlauben.
-          {:else if subscribed}Bekommt Benachrichtigungen ✓
+          {:else if subscribed}Bekommt Benachrichtigungen
           {:else}Aus{/if}
         </span>
       </span>
       {#if subscribed}
         <button class="btn" onclick={disable} disabled={busy}>Ausschalten</button>
       {:else}
-        <button class="btn primary" onclick={enable} disabled={busy || permission === 'denied'}><Icon name="bell" size={18} /> Einschalten</button>
+        <button class="btn primary" onclick={enable} disabled={busy || permission === 'denied'}><Icon name="bell" size={16} /> Einschalten</button>
       {/if}
     </div>
     {#if status}
@@ -141,23 +141,28 @@
 <p class="small muted hint">Die Uhrzeit stellst du mit <code>NOTIFY_TIME</code> in der .env ein. Der PC mit dem Server muss laufen.</p>
 
 <style>
-  .h {
-    margin: 6px 0 6px;
-  }
   .intro {
-    margin: 0 2px 14px;
+    margin: -12px 0 24px;
+    max-width: 36rem;
   }
   .between {
     justify-content: space-between;
+    align-items: center;
+  }
+  .between > span {
+    display: flex;
+    flex-direction: column;
+  }
+  .device {
+    font-weight: 500;
   }
   .stack p {
     margin: 0;
   }
-  .ok {
-    border-color: var(--ok);
-    margin: 0 0 12px;
+  .msg {
+    margin: 0 0 16px;
   }
   .hint {
-    margin: 12px 2px 0;
+    margin: 16px 0 0;
   }
 </style>

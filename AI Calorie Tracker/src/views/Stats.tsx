@@ -111,29 +111,31 @@ export function Stats() {
       {!data ? null : (
         <>
           <div className="tiles">
-            <Tile k="Avg calories" v={fmtN(data.tiles.avgKcal)} s={`target ${fmtN(t.calories)} kcal`} warn={data.tiles.avgKcal > t.calories * 1.1} />
-            <Tile k="Avg protein" v={`${fmtN(data.tiles.avgProtein)} g`} s={`target ${fmtN(t.protein_g)} g`} />
-            <Tile k="Protein adherence" v={`${Math.round(data.tiles.adherence * 100)}%`} s={`${data.tiles.loggedDays} full days · ≥95% of target`} />
-            <Tile k="Logging streak" v={`${data.tiles.streak} d`} s="consecutive days" />
+            <Tile k="Average calories" v={fmtN(data.tiles.avgKcal)} unit="kcal" s={`target ${fmtN(t.calories)} kcal`} warn={data.tiles.avgKcal > t.calories * 1.1} />
+            <Tile k="Average protein" v={fmtN(data.tiles.avgProtein)} unit="g" s={`target ${fmtN(t.protein_g)} g`} />
+            <Tile k="Protein target hit" v={String(Math.round(data.tiles.adherence * 100))} unit="%" s={`of ${data.tiles.loggedDays} full days, at 95% or more`} />
+            <Tile k="Logging streak" v={String(data.tiles.streak)} unit={data.tiles.streak === 1 ? 'day' : 'days'} s="in a row" />
             <Tile
-              k="Weight change / week"
-              v={data.tiles.slope === null ? '—' : `${data.tiles.slope > 0 ? '+' : ''}${fmtN(data.tiles.slope, 2)} kg`}
+              k="Weight change per week"
+              v={data.tiles.slope === null ? '–' : `${data.tiles.slope > 0 ? '+' : ''}${fmtN(data.tiles.slope, 2)}`}
+              unit={data.tiles.slope === null ? undefined : 'kg'}
               s={
                 data.tiles.slope === null
-                  ? 'need 3+ weigh-ins over a week'
-                  : `goal ${data.tiles.expected > 0 ? '+' : ''}${fmtN(data.tiles.expected, 2)} kg/wk (last 4 wks)`
+                  ? 'needs 3 weigh-ins over a week'
+                  : `goal ${data.tiles.expected > 0 ? '+' : ''}${fmtN(data.tiles.expected, 2)} kg, last 4 weeks`
               }
             />
           </div>
 
           <div className="charts">
             <ChartCard
+              main
               title="Calories"
               sub="per day · 7-day average · target"
               series={[
-                { label: 'Calories', data: data.kcal, color: C.blue, points: true, width: 1.5 },
-                { label: '7-day avg', data: data.kcalAvg, color: C.blueLight, width: 2.5 },
-                { label: 'Target', data: flat(t.calories), color: C.grey, dashed: true, width: 1 },
+                { label: 'Daily', data: data.kcal, color: C.grey, points: true, width: 0, dot: true },
+                { label: '7-day average', data: data.kcalAvg, color: C.blue, width: 2.5 },
+                { label: 'Target', data: flat(t.calories), color: C.hi, dashed: true, width: 1 },
               ]}
               labels={data.labels}
               unit="kcal"
@@ -143,7 +145,7 @@ export function Stats() {
               sub="per day vs target"
               series={[
                 { label: 'Protein', data: data.protein, color: C.blue, points: true },
-                { label: 'Target', data: flat(t.protein_g), color: C.grey, dashed: true, width: 1 },
+                { label: 'Target', data: flat(t.protein_g), color: C.hi, dashed: true, width: 1 },
               ]}
               labels={data.labels}
               unit="g"
@@ -153,7 +155,7 @@ export function Stats() {
               sub={`g/kg · target ${math.proteinPerKg} g/kg`}
               series={[
                 { label: 'g/kg', data: data.proteinPerKg, color: C.blue, points: true },
-                { label: 'Target', data: flat(math.proteinPerKg), color: C.grey, dashed: true, width: 1 },
+                { label: 'Target', data: flat(math.proteinPerKg), color: C.hi, dashed: true, width: 1 },
               ]}
               labels={data.labels}
               unit="g/kg"
@@ -162,9 +164,9 @@ export function Stats() {
               title="Body weight vs calories"
               sub="weigh-ins · 7-day smoothed · calorie 7-day avg (right axis)"
               series={[
-                { label: 'Weight', data: data.weight, color: C.greyDark, points: true, width: 1, spanGaps: true },
-                { label: 'Smoothed', data: data.weightAvg, color: C.blue, width: 2.5 },
-                { label: 'Calorie avg', data: data.kcalAvg, color: C.grey, dashed: true, width: 1.5, axis: 'y2' },
+                { label: 'Weigh-ins', data: data.weight, color: C.grey, points: true, width: 0, spanGaps: true, dot: true },
+                { label: '7-day smoothed', data: data.weightAvg, color: C.blue, width: 2.5 },
+                { label: 'Calorie average', data: data.kcalAvg, color: C.greyDark, dashed: true, width: 1.5, axis: 'y2' },
               ]}
               labels={data.labels}
               unit="kg"
@@ -181,12 +183,12 @@ export function Stats() {
               unit="g"
             />
             <ChartCard
-              title="Carbs & fat"
+              title="Carbs and fat"
               sub="per day vs targets"
               series={[
-                { label: 'Carbs', data: data.carbs, color: C.blue, points: true },
+                { label: 'Carbs', data: data.carbs, color: C.hi, points: true },
                 { label: 'Fat', data: data.fat, color: C.grey, points: true },
-                { label: 'Carb target', data: flat(t.carbs_g), color: C.blue, dashed: true, width: 1 },
+                { label: 'Carb target', data: flat(t.carbs_g), color: C.hi, dashed: true, width: 1 },
                 { label: 'Fat target', data: flat(t.fat_g), color: C.grey, dashed: true, width: 1 },
               ]}
               labels={data.labels}
@@ -197,7 +199,7 @@ export function Stats() {
               sub={`per day · target ${fmtN(t.fiber_g)} g`}
               series={[
                 { label: 'Fiber', data: data.fiber, color: C.blue, points: true },
-                { label: 'Target', data: flat(t.fiber_g), color: C.grey, dashed: true, width: 1 },
+                { label: 'Target', data: flat(t.fiber_g), color: C.hi, dashed: true, width: 1 },
               ]}
               labels={data.labels}
               unit="g"
@@ -233,17 +235,21 @@ export function Stats() {
   );
 }
 
-function Tile({ k, v, s, warn }: { k: string; v: string; s: string; warn?: boolean }) {
+function Tile({ k, v, unit, s, warn }: { k: string; v: string; unit?: string; s: string; warn?: boolean }) {
   return (
     <div className="tile">
       <span className="k">{k}</span>
-      <span className={`v tnum ${warn ? 'red' : ''}`}>{v}</span>
-      <span className="s tnum">{s}</span>
+      <span className={`v ${warn ? 'red' : ''}`}>
+        {v}
+        {unit && <small>{unit}</small>}
+      </span>
+      <span className="s">{s}</span>
     </div>
   );
 }
 
 function ChartCard({
+  main,
   title,
   sub,
   series,
@@ -254,6 +260,7 @@ function ChartCard({
   yMin,
   yMax,
 }: {
+  main?: boolean;
   title: string;
   sub: string;
   series: Series[];
@@ -266,18 +273,18 @@ function ChartCard({
 }) {
   const hasData = series.some((s) => !s.dashed && s.data.some((v) => v !== null && v !== 0));
   return (
-    <div className="card">
+    <div className={`card ${main ? 'chart-main' : ''}`}>
       <div className="card-title">
         <h2>{title}</h2>
-        <span className="muted xs">{sub}</span>
+        <span className="chart-sub">{sub}</span>
       </div>
       {hasData ? (
         <>
           <LineChart labels={labels} series={series} yUnit={unit} y2Unit={y2Unit} stacked={stacked} yMin={yMin} yMax={yMax} />
-          <Legend items={series.map((s) => ({ label: s.label, color: s.color, dashed: s.dashed }))} />
+          <Legend items={series.map((s) => ({ label: s.label, color: s.color, dashed: s.dashed, dot: s.dot }))} />
         </>
       ) : (
-        <p className="empty" style={{ height: 230, display: 'grid', placeItems: 'center' }}>No data in this range yet.</p>
+        <p className="empty" style={{ height: main ? 320 : 200, display: 'grid', placeItems: 'center' }}>No data in this range yet</p>
       )}
     </div>
   );

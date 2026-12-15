@@ -39,7 +39,7 @@ export default defineConfig(({ mode }) => {
               ],
             },
             workbox: {
-              globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+              globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
               navigateFallback: 'index.html',
               // Never cache API calls.
               runtimeCaching: [],

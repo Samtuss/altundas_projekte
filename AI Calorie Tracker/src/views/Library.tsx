@@ -7,6 +7,7 @@ import { emptyNutrients, fmtN } from '../lib/nutrients';
 import { nowTime, mealForTime } from '../lib/dates';
 import { MultiplierPicker, Sheet, useToast } from '../components/ui';
 import { ReviewCard } from '../components/ReviewCard';
+import { Pin, Plus, Search } from 'lucide-react';
 
 type Filter = 'all' | 'favorites' | 'recent' | Category;
 
@@ -67,7 +68,7 @@ export function Library({ date, compact }: { date: string; compact?: boolean }) 
 
   const filters: { v: Filter; label: string }[] = [
     { v: 'all', label: 'All' },
-    { v: 'favorites', label: '★ Pinned' },
+    { v: 'favorites', label: 'Pinned' },
     { v: 'recent', label: 'Recent' },
     ...CATEGORIES.map((c) => ({ v: c as Filter, label: CATEGORY_LABEL[c] })),
   ];
@@ -76,9 +77,15 @@ export function Library({ date, compact }: { date: string; compact?: boolean }) 
     <div className={compact ? 'card stack' : 'stack'}>
       <div className="spread">
         {compact ? <h2>Library</h2> : <h1>Library</h1>}
-        <button className="btn sm" onClick={newItem}>+ New item</button>
+        <button className="btn sm" onClick={newItem}>
+          <Plus size={16} strokeWidth={1.5} />
+          New item
+        </button>
       </div>
-      <input type="search" placeholder="Search saved foods, drinks, meals…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="input-icon">
+        <Search size={16} strokeWidth={1.5} />
+        <input type="search" placeholder="Search" aria-label="Search your library" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
       <div className="chips">
         {filters.map((f) => (
           <button key={f.v} className={`chip ${filter === f.v ? 'on' : ''}`} onClick={() => setFilter(f.v)}>
@@ -90,36 +97,47 @@ export function Library({ date, compact }: { date: string; compact?: boolean }) 
       <div className="lib-list">
         {items && list.length === 0 && (
           <p className="empty">
-            {items.length === 0 ? 'Nothing saved yet. Use “Log & Save” after an estimate, or add an item by hand.' : 'No matches.'}
+            {items.length === 0 ? 'Nothing saved yet. Use “Log & Save” after an estimate, or add an item by hand.' : 'No matches'}
           </p>
         )}
         {list.map((item) => (
-          <div key={item.id}>
+          <div key={item.id} className="lib-wrap">
             <div className="lib-item">
               <button
-                className={`star ${item.favorite ? 'on' : ''}`}
-                aria-label={item.favorite ? 'Unpin' : 'Pin'}
+                className={`icon-btn sm pin ${item.favorite ? 'on' : ''}`}
+                aria-label={item.favorite ? `Unpin ${item.name}` : `Pin ${item.name}`}
+                aria-pressed={!!item.favorite}
                 onClick={() => db.savedItems.update(item.id!, { favorite: item.favorite ? 0 : 1 })}
               >
-                {item.favorite ? '★' : '☆'}
+                <Pin size={16} strokeWidth={1.5} />
               </button>
-              <div className="grow" onClick={() => setReview({ draft: draftFromSaved(item, date), mode: 'library' })} role="button" tabIndex={0}>
+              <div
+                className="body"
+                onClick={() => setReview({ draft: draftFromSaved(item, date), mode: 'library' })}
+                onKeyDown={(e) => e.key === 'Enter' && setReview({ draft: draftFromSaved(item, date), mode: 'library' })}
+                role="button"
+                tabIndex={0}
+              >
                 <div className="ellipsis">{item.name}</div>
-                <div className="muted xs tnum ellipsis">
-                  {CATEGORY_LABEL[item.category].replace(/s$/, '')} · {fmtN(item.nutrients.calories)} kcal · {fmtN(item.nutrients.protein_g)} P ·{' '}
-                  {fmtN(item.nutrients.carbs_g)} C · {fmtN(item.nutrients.fat_g)} F
-                  {item.category === 'recipe' && item.recipeServings ? ` · per serving (batch ${item.recipeServings})` : ''}
+                <div className="meta ellipsis">
+                  {CATEGORY_LABEL[item.category].replace(/s$/, '')} · {fmtN(item.nutrients.calories)} kcal · P {fmtN(item.nutrients.protein_g)} · C{' '}
+                  {fmtN(item.nutrients.carbs_g)} · F {fmtN(item.nutrients.fat_g)}
+                  {item.category === 'recipe' && item.recipeServings ? ` · per serving of ${item.recipeServings}` : ''}
                 </div>
               </div>
-              <button className="btn sm" onClick={() => setRelog(relog?.item.id === item.id ? null : { item, mult: 1 })}>
-                Log
+              <button
+                className={`btn sm ${relog?.item.id === item.id ? 'ghost' : ''}`}
+                onClick={() => setRelog(relog?.item.id === item.id ? null : { item, mult: 1 })}
+                aria-expanded={relog?.item.id === item.id}
+              >
+                {relog?.item.id === item.id ? 'Close' : 'Log'}
               </button>
             </div>
             {relog && relog.item.id === item.id && (
-              <div className="row wrap" style={{ padding: '10px 0 14px', borderBottom: '1px solid var(--border)', justifyContent: 'space-between' }}>
+              <div className="relog">
                 <MultiplierPicker value={relog.mult} onChange={(m) => setRelog({ ...relog, mult: m })} />
                 <div className="row">
-                  <span className="muted small tnum">{fmtN(item.nutrients.calories * relog.mult)} kcal</span>
+                  <span className="mono dim">{fmtN(item.nutrients.calories * relog.mult)} kcal</span>
                   <button className="btn sm ghost" onClick={() => setReview({ draft: draftFromSaved(item, date, relog.mult), mode: 'new' })}>
                     Review
                   </button>

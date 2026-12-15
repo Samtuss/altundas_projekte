@@ -1,33 +1,75 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { fmtN } from '../lib/nutrients';
+import type { Confidence as Conf } from '../lib/db';
 
-export function Ring({ value, target, size = 148, stroke = 12 }: { value: number; target: number; size?: number; stroke?: number }) {
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const pct = target > 0 ? Math.min(1, value / target) : 0;
+/**
+ * Protein dial, drawn like the face of a kitchen scale: graduated ticks fill up
+ * in the accent as protein comes in. Every 5th tick (10 %) is a major tick.
+ */
+export function Dial({ value, target, ticks = 60 }: { value: number; target: number; ticks?: number }) {
+  const pct = target > 0 ? value / target : 0;
+  const c = 100;
+  const lines = Array.from({ length: ticks }, (_, i) => {
+    const major = i % 6 === 0;
+    const a = (i / ticks) * Math.PI * 2 - Math.PI / 2;
+    const r1 = major ? 78 : 82;
+    const r2 = 94;
+    return {
+      major,
+      on: (i + 0.5) / ticks <= pct,
+      x1: c + Math.cos(a) * r1,
+      y1: c + Math.sin(a) * r1,
+      x2: c + Math.cos(a) * r2,
+      y2: c + Math.sin(a) * r2,
+    };
+  });
   return (
-    <svg width="100%" height="100%" viewBox={`0 0 ${size} ${size}`}>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--s3)" strokeWidth={stroke} />
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        fill="none"
-        stroke="var(--accent)"
-        strokeWidth={stroke}
-        strokeLinecap="round"
-        strokeDasharray={`${c * pct} ${c}`}
-        style={{ transition: 'stroke-dasharray 0.5s ease' }}
-      />
+    <svg viewBox="0 0 200 200" role="img" aria-label={`${Math.round(pct * 100)}% of protein target`}>
+      {lines.map((l, i) => (
+        <line
+          key={i}
+          className={`tick ${l.major ? 'major' : ''} ${l.on ? 'on' : ''}`}
+          x1={l.x1}
+          y1={l.y1}
+          x2={l.x2}
+          y2={l.y2}
+          strokeWidth={l.major ? 2.5 : 2}
+          strokeLinecap="round"
+          style={{ transitionDelay: `${Math.min(i, 40) * 8}ms` }}
+        />
+      ))}
+      {/* target mark at 12 o'clock */}
+      <line className="needle" x1={100} y1={0.5} x2={100} y2={4} strokeWidth={2} strokeLinecap="round" />
     </svg>
   );
 }
 
-export function Bar({ value, target, over, thin }: { value: number; target: number; over?: boolean; thin?: boolean }) {
-  const pct = target > 0 ? Math.min(100, (value / target) * 100) : 0;
+/**
+ * Progress bar with a target tick (the app's signature detail).
+ * The bar's scale leaves room past the target, so overshoot is visible.
+ */
+export function Bar({
+  value,
+  target,
+  tone = 'mid',
+  warnOver,
+  thin,
+}: {
+  value: number;
+  target: number;
+  tone?: 'mid' | 'hi' | 'accent';
+  warnOver?: boolean;
+  thin?: boolean;
+}) {
+  const scale = Math.max(target * 1.12, value) || 1;
+  const base = (Math.min(value, target) / scale) * 100;
+  const over = value > target ? ((value - target) / scale) * 100 : 0;
+  const tick = (target / scale) * 100;
   return (
-    <div className={`bar ${over ? 'over' : ''} ${thin ? 'thin' : ''}`}>
-      <i style={{ width: `${pct}%` }} />
+    <div className={`bar ${tone} ${thin ? 'thin' : ''}`}>
+      <i style={{ width: `${warnOver ? base : base + over}%` }} />
+      {warnOver && over > 0 && <i className="over" style={{ left: `${base}%`, width: `${over}%` }} />}
+      {target > 0 && <em style={{ left: `${tick}%` }} />}
     </div>
   );
 }
@@ -44,9 +86,9 @@ export function Segmented<T extends string>({
   accent?: boolean;
 }) {
   return (
-    <div className={`seg ${accent ? 'accent' : ''}`} role="tablist">
+    <div className={`seg ${accent ? 'accent' : ''}`} role="radiogroup">
       {options.map((o) => (
-        <button key={o.value} type="button" className={o.value === value ? 'on' : ''} onClick={() => onChange(o.value)}>
+        <button key={o.value} type="button" role="radio" aria-checked={o.value === value} className={o.value === value ? 'on' : ''} onClick={() => onChange(o.value)}>
           {o.label}
         </button>
       ))}
@@ -59,13 +101,16 @@ export function NumInput({
   value,
   onChange,
   decimals = 1,
+  blankZero,
   ...rest
-}: { value: number; onChange: (v: number) => void; decimals?: number } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
-  const [text, setText] = useState(() => fmtPlain(value, decimals));
+}: { value: number; onChange: (v: number) => void; decimals?: number; blankZero?: boolean } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
+  const show = (v: number) => (blankZero && !v ? '' : fmtPlain(v, decimals));
+  const [text, setText] = useState(() => show(value));
   const focused = useRef(false);
   useEffect(() => {
-    if (!focused.current) setText(fmtPlain(value, decimals));
-  }, [value, decimals]);
+    if (!focused.current) setText(show(value));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, decimals, blankZero]);
   return (
     <input
       {...rest}
@@ -78,7 +123,7 @@ export function NumInput({
       }}
       onBlur={() => {
         focused.current = false;
-        setText(fmtPlain(value, decimals));
+        setText(show(value));
       }}
       onChange={(e) => {
         setText(e.target.value);
@@ -100,7 +145,7 @@ export const MULTIPLIERS = [0.5, 1, 1.5, 2];
 export function MultiplierPicker({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   const custom = !MULTIPLIERS.includes(value);
   return (
-    <div className="mult">
+    <div className="mult" role="group" aria-label="Portion multiplier">
       {MULTIPLIERS.map((m) => (
         <button key={m} type="button" className={value === m ? 'on' : ''} onClick={() => onChange(m)}>
           {m}×
@@ -108,13 +153,28 @@ export function MultiplierPicker({ value, onChange }: { value: number; onChange:
       ))}
       <NumInput
         aria-label="Custom multiplier"
-        className={custom ? 'on' : ''}
-        value={value}
+        placeholder="×"
+        value={custom ? value : 0}
+        blankZero
         decimals={2}
-        onChange={(v) => onChange(v > 0 ? v : 1)}
+        onChange={(v) => v > 0 && onChange(v)}
         style={custom ? { borderColor: 'var(--accent)' } : undefined}
       />
     </div>
+  );
+}
+
+export function ConfidenceMark({ level }: { level: Conf }) {
+  const n = level === 'high' ? 3 : level === 'medium' ? 2 : 1;
+  return (
+    <span className="confidence" title="Claude's confidence in this estimate">
+      <i aria-hidden>
+        {[1, 2, 3].map((k) => (
+          <b key={k} className={k <= n ? 'on' : ''} />
+        ))}
+      </i>
+      {level} confidence
+    </span>
   );
 }
 
@@ -132,27 +192,44 @@ export function Sheet({ onClose, children }: { onClose: () => void; children: Re
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet" role="dialog" aria-modal="true">
+        <div className="sheet-grip" aria-hidden />
         {children}
       </div>
     </div>
   );
 }
 
-export function Metric({ label, value, target, unit, limit, decimals = 0 }: { label: string; value: number; target: number; unit: string; limit?: boolean; decimals?: number }) {
+export function Metric({
+  label,
+  value,
+  target,
+  unit,
+  limit,
+  decimals = 0,
+}: {
+  label: string;
+  value: number;
+  target: number;
+  unit: string;
+  limit?: boolean;
+  decimals?: number;
+}) {
   const over = value > target && target > 0;
-  const remaining = target - value;
+  const diff = Math.abs(target - value);
   return (
     <div className="metric">
       <div className="top">
-        <span className="muted small">{label}</span>
-        <span className="tnum small">
-          <span className={`val ${over ? 'red' : ''}`}>{fmtN(value, decimals)}</span>
-          <span className="dim"> / {fmtN(target, decimals)} {unit}</span>
+        <span>
+          <span className="muted">{label}</span>
+        </span>
+        <span>
+          <b className={over && limit ? 'red' : ''}>{fmtN(value, decimals)}</b>
+          <span className="of"> / {fmtN(target, decimals)} {unit}</span>
         </span>
       </div>
-      <Bar value={value} target={target} over={over} />
-      <span className={`sub tnum ${over ? 'red' : ''}`}>
-        {over ? `${fmtN(-remaining, decimals)} ${unit} over${limit ? ' limit' : ''}` : `${fmtN(remaining, decimals)} ${unit} ${limit ? 'below limit' : 'left'}`}
+      <Bar value={value} target={target} warnOver={limit} />
+      <span className={`sub ${over && limit ? 'red' : ''}`}>
+        {over ? `${fmtN(diff, decimals)} ${unit} over${limit ? ' limit' : ' target'}` : `${fmtN(diff, decimals)} ${unit} left`}
       </span>
     </div>
   );
@@ -183,10 +260,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {msg && (
         <div className={`toast ${msg.error ? 'error' : ''}`} key={msg.id} role="status">
           <span>{msg.text}</span>
-          {msg.action && (
+          {msg.action ? (
             <button
               className="btn sm ghost"
-              style={{ color: 'var(--accent-hi)' }}
+              style={{ color: 'var(--accent-ink)' }}
               onClick={() => {
                 msg.action!.run();
                 setMsg(null);
@@ -194,6 +271,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             >
               {msg.action.label}
             </button>
+          ) : (
+            <span style={{ width: 8 }} />
           )}
         </div>
       )}
